@@ -1,8 +1,8 @@
 # Campaign Studio
 
 An MCP server and a set of Claude Code subagents that turn a short marketing brief
-into a campaign package: slogans, social posts, placeholder images, a voiceover and
-an HTML preview.
+into a campaign package: slogans, social posts, finished ads for Instagram, TikTok and
+LinkedIn, a voiceover and an HTML preview.
 
 The brand, Nordlys Coffee, is **fictional**. It is free to run by default;
 AI photos are an optional paid extra.
@@ -26,16 +26,17 @@ server when asked. `/mcp` shows whether it is connected.
 ### Optional: AI photos
 By default, images are free placeholder cards. For real photos, copy `.env.example`
 to `.env`, set `IMAGE_PROVIDER=flux` and add a [Black Forest Labs](https://bfl.ai) API
-key. Each photo costs about $0.06, and each campaign is limited to 20 photos unless you
+key. A campaign usually needs 4 to 15 photos at about $0.06 each, and is limited to 20 unless you
 change `MAX_PAID_IMAGES_PER_CAMPAIGN`. Reconnect the server in `/mcp` after editing `.env`.
 
 ## Use
 ```
 /campaign briefs/example-brief.md
 ```
-The copywriter writes the texts, the art-director creates the images, the
-qa-reviewer checks everything, and the result is saved in `output/<slug>/`.
-Open `preview.html` there: it is a single file with the images and audio inside.
+The copywriter writes the texts, the art-director creates the photos and ads, the
+qa-reviewer checks everything, and the result is saved in `output/<slug>/`. The finished
+ads are in `ads/`. `preview.html` shows the whole campaign in a single file, with the
+images and audio inside.
 
 ## Tools
 | Tool | What it does |
@@ -50,7 +51,7 @@ Open `preview.html` there: it is a single file with the images and audio inside.
 covers the rest.
 
 [examples/campaign.json](examples/campaign.json) shows the campaign format. Its
-images and audio are not included.
+images, ads and audio are not included.
 
 ## Project layout
 - `brand/`: the brand file, with its rules, colors and banned words

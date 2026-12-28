@@ -65,7 +65,10 @@ async def generate_image(
     prompt: Annotated[NonEmptyText, Field(description="What the image should show")],
     aspect_ratio: Annotated[
         AspectRatio,
-        Field(description="Instagram 4:5, TikTok 9:16, LinkedIn 16:9"),
+        Field(
+            description="For full-photo ads: Instagram 4:5, TikTok 9:16, LinkedIn 16:9. "
+            "For split ads: 1:1"
+        ),
     ] = "1:1",
     show_product: Annotated[
         bool,

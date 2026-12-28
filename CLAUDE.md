@@ -1,7 +1,7 @@
 # Campaign Studio
 
 Turns a short marketing brief into a campaign package: slogans, social posts,
-image concepts + placeholder visuals, a voiceover, and an HTML preview.
+photos, finished ads for each platform, a voiceover, and an HTML preview.
 The brand is FICTIONAL (Nordlys Coffee). Never use real brands or characters.
 
 ## Stack
@@ -22,9 +22,12 @@ The brand is FICTIONAL (Nordlys Coffee). Never use real brands or characters.
 - Type hints everywhere; validate tool inputs and campaign.json with pydantic.
 - Never print to stdout in the server (stdio transport uses it); use logging to stderr.
 - Never commit secrets; keys go in `.env` (gitignored), keep `.env.example`.
+- Ads are drawn with Pillow. Do not add a browser (Playwright, Chromium) for this.
+- Ask before making paid API calls outside `/campaign`.
 - Every tool needs at least one pytest test.
 - Keep README, examples, and a demo GIF up to date.
 
 ## Workflow
 `/campaign <brief file>` -> copywriter -> art-director -> tools -> qa-reviewer -> preview.
-Campaign data is stored as `output/<slug>/campaign.json`.
+Campaign data is stored as `output/<slug>/campaign.json`; finished ads are in
+`output/<slug>/ads/`.
