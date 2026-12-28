@@ -158,3 +158,47 @@ def test_brand_fonts_are_embedded(project: Path) -> None:
         brand.write("fonts: {headline: a.ttf, body: a.ttf}\n")
     _, html = build(save(project, campaign_data()))
     assert html.count("url(data:font/ttf;base64,") == 2
+
+
+# --- videos ---
+
+
+def with_video() -> dict[str, Any]:
+    video = {
+        "image_id": "post-1",
+        "headline": 'Liniște. "Acum"',
+        "duration_seconds": 9.6,
+        "path": "videos/post-1.mp4",
+    }
+    return {**campaign_data(), "videos": [video]}
+
+
+def test_video_is_embedded(project: Path) -> None:
+    folder = save(project, with_video())
+    (folder / "videos").mkdir()
+    (folder / "videos" / "post-1.mp4").write_bytes(b"video")
+    result, html = build(folder)
+    assert result.warnings == []
+    assert 'src="data:video/mp4;base64,' in html
+    assert 'aria-label="Liniște. &quot;Acum&quot;"' in html
+    assert html.index("<h2>Videos</h2>") < html.index("<h2>Posts</h2>")
+
+
+def test_video_shows_its_ad_as_cover(project: Path) -> None:
+    folder = save(project, {**with_ad(), "videos": with_video()["videos"]})
+    for name in ("ads/post-1.jpg", "videos/post-1.mp4"):
+        (folder / name).parent.mkdir()
+        (folder / name).write_bytes(b"media")
+    _, html = build(folder)
+    assert 'poster="data:image/jpeg;base64,' in html
+
+
+def test_missing_video_warns_but_builds(project: Path) -> None:
+    result, html = build(save(project, with_video()))
+    assert result.warnings == ["Video file missing or unsupported: post-1"]
+    assert "Video not available: post-1" in html
+
+
+def test_no_video_section_without_videos(project: Path) -> None:
+    _, html = build(save(project, campaign_data()))
+    assert "<h2>Videos</h2>" not in html

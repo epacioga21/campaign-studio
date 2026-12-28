@@ -1,6 +1,6 @@
 """Builds a single-file HTML preview from campaign.json.
 
-Images and audio are embedded in the page, so preview.html can be moved or sent
+Images, audio and videos are embedded in the page, so preview.html can be moved or sent
 on its own. All campaign text is escaped before it goes into the HTML.
 """
 
@@ -16,6 +16,7 @@ from campaign_studio.models import (
     ImageConcept,
     PreviewResult,
     SocialPost,
+    Video,
 )
 
 CAMPAIGN_FILE = "campaign.json"
@@ -29,6 +30,7 @@ IMAGE_TYPES = {
     ".webp": "image/webp",
 }
 AUDIO_TYPES = {".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav"}
+VIDEO_TYPES = {".mp4": "video/mp4"}
 PLATFORM_NAMES = {"instagram": "Instagram", "tiktok": "TikTok", "linkedin": "LinkedIn"}
 
 STYLE = """
@@ -50,6 +52,7 @@ section + section { margin-top: 56px; }
 article { overflow-wrap: anywhere; }
 img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 img.ad { aspect-ratio: auto; height: auto; }
+video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 6px; background: var(--ink); }
 h3 { margin: 16px 0 4px; font-size: 1rem; }
 article p { margin: 0; white-space: pre-line; }
 .tags { margin-top: 8px; opacity: .75; }
@@ -97,6 +100,15 @@ def _render_page(campaign: Campaign, brand: Brand, warnings: list[str]) -> str:
         f'<section><h2>More images</h2><div class="grid">{extra}</div></section>' if extra else ""
     )
 
+    covers = {ad.image_id: ad.path for ad in campaign.ads}
+    videos = "\n".join(
+        _render_video(campaign.slug, video, covers.get(video.image_id), warnings)
+        for video in campaign.videos
+    )
+    video_section = (
+        f'<section><h2>Videos</h2><div class="grid">{videos}</div></section>' if videos else ""
+    )
+
     main_slogan, *other_slogans = campaign.slogans
     slogan_items = "".join(f"<li>{escape(slogan.text)}</li>" for slogan in other_slogans)
     slogans = f'<ul class="slogans">{slogan_items}</ul>' if slogan_items else ""
@@ -122,6 +134,7 @@ def _render_page(campaign: Campaign, brand: Brand, warnings: list[str]) -> str:
 {_render_voiceover(campaign, warnings)}
 </div></header>
 <main>
+{video_section}
 <section><h2>Posts</h2><div class="grid">
 {newline.join(posts)}
 </div></section>
@@ -184,6 +197,23 @@ def _render_image(slug: str, image: ImageConcept, warnings: list[str]) -> str:
         warnings.append(f"Image file missing or unsupported: {image.image_id}")
         return f'<p class="missing">Image not available: {escape(image.image_id)}</p>'
     return f'<img src="{source}" alt="{escape(image.prompt)}">'
+
+
+def _render_video(slug: str, video: Video, cover: str | None, warnings: list[str]) -> str:
+    """Return a video player that shows the finished ad until it is played."""
+    source = _embed(slug, video.path, VIDEO_TYPES)
+    title = escape(video.headline)
+    if source is None:
+        warnings.append(f"Video file missing or unsupported: {video.image_id}")
+        player = f'<p class="missing">Video not available: {escape(video.image_id)}</p>'
+    else:
+        picture = _embed(slug, cover, IMAGE_TYPES)
+        poster = f'poster="{picture}" ' if picture else ""
+        player = (
+            f'<video controls playsinline preload="metadata" src="{source}" '
+            f'{poster}aria-label="{title}"></video>'
+        )
+    return f"<article>{player}<h3>{title}</h3></article>"
 
 
 def _render_voiceover(campaign: Campaign, warnings: list[str]) -> str:

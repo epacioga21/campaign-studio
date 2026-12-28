@@ -221,7 +221,7 @@ def build_preview(
     Save campaign.json first. The image with image_id "post-1" is shown with the
     first post, "post-2" with the second, and so on. If the campaign has a
     finished ad with that image_id, the ad is shown instead. Returns the preview path
-    and warnings about missing images or audio.
+    and warnings about missing images, audio or videos.
     """
     return preview.build_preview(slug, load_brand())
 
