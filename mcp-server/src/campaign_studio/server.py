@@ -14,18 +14,24 @@ from pydantic import Field
 
 from campaign_studio.config import brand_file, load_brand, load_environment
 from campaign_studio.models import (
+    Ad,
+    AdTemplate,
     AspectRatio,
     BrandCheckResult,
     ImageConcept,
     NonEmptyText,
+    PanelColor,
+    PhotoFocus,
+    Platform,
     PreviewResult,
     Slug,
+    TextPosition,
     Voiceover,
 )
 from campaign_studio.providers.base import VoiceProvider
 from campaign_studio.providers.factory import image_provider_from_env
 from campaign_studio.providers.macos_say import SayVoiceProvider
-from campaign_studio.tools import brand_rules, image, preview, voiceover
+from campaign_studio.tools import ad, brand_rules, image, preview, voiceover
 
 logger = logging.getLogger("campaign_studio")
 
@@ -82,6 +88,52 @@ async def generate_image(
         lambda: image.generate_image(
             slug, image_id, prompt, brand.colors, provider, aspect_ratio, references
         )
+    )
+
+
+@mcp.tool()
+def render_ad(
+    slug: Annotated[Slug, Field(description="Campaign folder name, such as 'aurora-blend'")],
+    image_id: Annotated[Slug, Field(description="Which photo to use, such as 'post-1'")],
+    platform: Annotated[Platform, Field(description="Sets the size of the ad")],
+    headline: Annotated[NonEmptyText, Field(description="Short text on the ad, 2 to 7 words")],
+    template: Annotated[
+        AdTemplate,
+        Field(
+            description="full-photo: text over the photo, which needs calm empty space there. "
+            "split: photo beside a color panel. type-only: big text, no photo"
+        ),
+    ],
+    footer: Annotated[
+        NonEmptyText | None,
+        Field(description="Optional short text next to the logo, such as the product name"),
+    ] = None,
+    color: Annotated[
+        PanelColor, Field(description="Panel color for split and type-only")
+    ] = "dark",
+    text_position: Annotated[
+        TextPosition, Field(description="Where the headline goes in full-photo")
+    ] = "top",
+    focus: Annotated[
+        PhotoFocus, Field(description="Part of the photo to keep when it is cropped")
+    ] = "center",
+) -> Ad:
+    """Make a finished ad from a campaign photo. Free: it uses no paid service.
+
+    Saves it in output/<slug>/ads/ and returns its entry for campaign.json.
+    Without a photo it uses type-only. Look at the result before accepting it.
+    """
+    return ad.render_ad(
+        slug,
+        image_id,
+        platform,
+        headline,
+        template,
+        load_brand(),
+        footer,
+        color,
+        text_position,
+        focus,
     )
 
 

@@ -42,6 +42,7 @@ Open `preview.html` there: it is a single file with the images and audio inside.
 |---|---|
 | `check_brand_rules` | Checks a slogan or post against `brand/nordlys.yaml`, in Romanian and English |
 | `generate_image` | Creates a placeholder card, or an AI photo with FLUX 3.1 |
+| `render_ad` | Combines a photo, headline and logo into a finished ad, sized for each platform |
 | `generate_voiceover` | Reads a text aloud into an `.m4a` file |
 | `build_preview` | Turns `campaign.json` into `preview.html` |
 
@@ -57,6 +58,7 @@ images and audio are not included.
 - `.claude/`: the subagents and the `/campaign` command
 - `mcp-server/src/campaign_studio/server.py`: registers the tools
 - `mcp-server/src/campaign_studio/tools/`: the logic of each tool
+- `mcp-server/src/campaign_studio/ad_layouts.py`: the three ad designs
 - `mcp-server/src/campaign_studio/providers/`: image and voice services. To use
   another one, add a class with the same method and change one line in `server.py`.
 

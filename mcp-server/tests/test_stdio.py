@@ -35,6 +35,7 @@ def test_server_over_stdio(project: Path) -> None:
     assert names == {
         "check_brand_rules",
         "generate_image",
+        "render_ad",
         "generate_voiceover",
         "build_preview",
     }

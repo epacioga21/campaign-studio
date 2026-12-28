@@ -17,6 +17,7 @@ def test_registered_tools() -> None:
     assert {tool.name for tool in tools} == {
         "check_brand_rules",
         "generate_image",
+        "render_ad",
         "generate_voiceover",
         "build_preview",
     }

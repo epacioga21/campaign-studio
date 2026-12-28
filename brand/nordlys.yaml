@@ -18,6 +18,8 @@ banned_words:
 colors: ["#1B2A41", "#F2B544", "#F5F1E8"]
 # Files below are in this folder. Fonts are open licensed (see fonts/*-OFL.txt).
 logo: logo.svg
+logo_light: logo-light.png   # for dark backgrounds
+logo_dark: logo-dark.png     # for light backgrounds
 product: product.jpg   # AI photo of the bag and cup, sent to FLUX so every ad matches
 fonts:
   headline: fonts/Fraunces.ttf

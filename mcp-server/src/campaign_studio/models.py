@@ -23,6 +23,10 @@ HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
 RelativePath = Annotated[NonEmptyText, AfterValidator(_check_relative_path)]
 AspectRatio = Literal["1:1", "4:5", "9:16", "16:9"]
 Platform = Literal["instagram", "tiktok", "linkedin"]
+AdTemplate = Literal["full-photo", "split", "type-only"]
+PanelColor = Literal["dark", "light", "accent"]
+TextPosition = Literal["top", "bottom"]
+PhotoFocus = Literal["center", "top", "bottom", "left", "right"]
 
 
 class StrictModel(BaseModel):
@@ -46,6 +50,8 @@ class Brand(StrictModel):
     banned_words: list[NonEmptyText] = Field(default_factory=list)
     colors: list[HexColor] = Field(min_length=1)
     logo: RelativePath | None = None
+    logo_light: RelativePath | None = None
+    logo_dark: RelativePath | None = None
     product: RelativePath | None = None
     fonts: BrandFonts | None = None
     max_slogan_words: int | None = Field(default=None, gt=0)
@@ -92,6 +98,16 @@ class SocialPost(StrictModel):
 class ImageConcept(StrictModel):
     image_id: Slug
     prompt: NonEmptyText
+    path: RelativePath | None = None
+
+
+class Ad(StrictModel):
+    """A finished ad: photo, headline and logo in the platform's size."""
+
+    image_id: Slug
+    platform: Platform
+    headline: NonEmptyText
+    template: AdTemplate
     path: RelativePath | None = None
 
 
