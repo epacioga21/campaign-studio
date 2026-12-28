@@ -83,6 +83,7 @@ class Slogan(StrictModel):
 
 class SocialPost(StrictModel):
     platform: Platform
+    headline: NonEmptyText | None = None
     text: NonEmptyText
     hashtags: list[NonEmptyText] = Field(default_factory=list)
 
@@ -125,13 +126,15 @@ class Campaign(StrictModel):
     slogans: list[Slogan] = Field(min_length=1)
     posts: list[SocialPost] = Field(min_length=1)
     images: list[ImageConcept] = Field(default_factory=list)
+    ads: list[Ad] = Field(default_factory=list)
     voiceover: Voiceover | None = None
 
     @model_validator(mode="after")
     def _unique_image_ids(self) -> "Campaign":
-        ids = [image.image_id for image in self.images]
-        if len(ids) != len(set(ids)):
-            raise ValueError("image_id values must be unique")
+        for entries in (self.images, self.ads):
+            ids = [entry.image_id for entry in entries]
+            if len(ids) != len(set(ids)):
+                raise ValueError("image_id values must be unique")
         return self
 
 

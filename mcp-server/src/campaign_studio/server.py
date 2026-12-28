@@ -161,7 +161,8 @@ def build_preview(
     """Build the HTML preview from output/<slug>/campaign.json.
 
     Save campaign.json first. The image with image_id "post-1" is shown with the
-    first post, "post-2" with the second, and so on. Returns the preview path
+    first post, "post-2" with the second, and so on. If the campaign has a
+    finished ad with that image_id, the ad is shown instead. Returns the preview path
     and warnings about missing images or audio.
     """
     return preview.build_preview(slug, load_brand())

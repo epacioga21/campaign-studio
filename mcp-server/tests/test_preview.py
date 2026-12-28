@@ -112,3 +112,49 @@ def test_tool_call_through_mcp(project: Path) -> None:
 def test_tool_reports_missing_campaign(project: Path) -> None:
     with pytest.raises(ToolError, match="create it first"):
         asyncio.run(server.mcp.call_tool("build_preview", {"slug": "aurora"}))
+
+
+# --- finished ads ---
+
+
+def with_ad(**changes: Any) -> dict[str, Any]:
+    ad = {
+        "image_id": "post-1",
+        "platform": "linkedin",
+        "headline": "Tu, nu încă.",
+        "template": "split",
+        "path": "ads/post-1.jpg",
+        **changes,
+    }
+    return {**campaign_data(), "ads": [ad]}
+
+
+def test_ad_replaces_the_photo(project: Path) -> None:
+    folder = save(project, with_ad())
+    (folder / "ads").mkdir()
+    (folder / "ads" / "post-1.jpg").write_bytes(b"ad")
+    result, html = build(folder)
+    assert result.warnings == []
+    assert 'class="ad" src="data:image/jpeg;base64,' in html
+    assert "data:image/svg+xml" not in html
+    assert '<article class="wide">' in html
+    assert "Tu, nu încă." in html
+
+
+def test_missing_ad_falls_back_to_the_photo(project: Path) -> None:
+    result, html = build(save(project, with_ad()))
+    assert result.warnings == ["Ad file missing or unsupported: post-1"]
+    assert "data:image/svg+xml" in html
+
+
+def test_ad_without_a_post_is_reported(project: Path) -> None:
+    result, _ = build(save(project, with_ad(image_id="post-9")))
+    assert any("post-9" in warning for warning in result.warnings)
+
+
+def test_brand_fonts_are_embedded(project: Path) -> None:
+    (project / "brand" / "a.ttf").write_bytes(b"font")
+    with (project / "brand" / "nordlys.yaml").open("a", encoding="utf-8") as brand:
+        brand.write("fonts: {headline: a.ttf, body: a.ttf}\n")
+    _, html = build(save(project, campaign_data()))
+    assert html.count("url(data:font/ttf;base64,") == 2

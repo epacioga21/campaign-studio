@@ -14,7 +14,8 @@
   ],
   "posts": [
     {
-      "platform": "Instagram",
+      "platform": "instagram",
+      "headline": "Dimineața, fără grabă.",
       "text": "Caramel, migdale și o dimineață fără grabă.",
       "hashtags": [
         "AuroraBlend",
@@ -22,28 +23,32 @@
       ]
     },
     {
-      "platform": "TikTok",
+      "platform": "tiktok",
+      "headline": "Pui apa. Aștepți.",
       "text": "Pui apa. Aștepți. Miroase a dimineață.",
       "hashtags": [
         "ritual"
       ]
     },
     {
-      "platform": "LinkedIn",
+      "platform": "linkedin",
+      "headline": "Zece minute doar ale tale.",
       "text": "Înainte de prima ședință, zece minute doar ale tale. Aurora Blend, pentru ritualul de dimineață.",
       "hashtags": [
         "NordlysCoffee"
       ]
     },
     {
-      "platform": "Instagram",
+      "platform": "instagram",
+      "headline": "Lumina intră. Cafeaua e gata.",
       "text": "Lumina intră. Cafeaua e gata. Dimineața poate începe.",
       "hashtags": [
         "AuroraBlend"
       ]
     },
     {
-      "platform": "TikTok",
+      "platform": "tiktok",
+      "headline": "Restul poate aștepta.",
       "text": "Prima gură de dimineață. Restul poate aștepta.",
       "hashtags": [
         "cafea"
@@ -54,27 +59,64 @@
     {
       "image_id": "post-1",
       "prompt": "O cană aburindă pe pervaz, lumină caldă",
-      "path": "images/post-1.svg"
+      "path": "images/post-1.jpg"
     },
     {
       "image_id": "post-2",
       "prompt": "Apă turnată lent peste cafea, prim-plan",
-      "path": "images/post-2.svg"
+      "path": "images/post-2.jpg"
     },
     {
       "image_id": "post-3",
       "prompt": "Birou ordonat, cană și caiet, soare de dimineață",
-      "path": "images/post-3.svg"
+      "path": "images/post-3.jpg"
     },
     {
       "image_id": "post-4",
       "prompt": "Raze de soare pe o masă de lemn",
-      "path": "images/post-4.svg"
+      "path": "images/post-4.jpg"
     },
     {
       "image_id": "post-5",
       "prompt": "Mâini care țin o cană caldă",
-      "path": "images/post-5.svg"
+      "path": "images/post-5.jpg"
+    }
+  ],
+  "ads": [
+    {
+      "image_id": "post-1",
+      "platform": "instagram",
+      "headline": "Dimineața, fără grabă.",
+      "template": "full-photo",
+      "path": "ads/post-1.jpg"
+    },
+    {
+      "image_id": "post-2",
+      "platform": "tiktok",
+      "headline": "Pui apa. Aștepți.",
+      "template": "split",
+      "path": "ads/post-2.jpg"
+    },
+    {
+      "image_id": "post-3",
+      "platform": "linkedin",
+      "headline": "Zece minute doar ale tale.",
+      "template": "split",
+      "path": "ads/post-3.jpg"
+    },
+    {
+      "image_id": "post-4",
+      "platform": "instagram",
+      "headline": "Lumina intră. Cafeaua e gata.",
+      "template": "full-photo",
+      "path": "ads/post-4.jpg"
+    },
+    {
+      "image_id": "post-5",
+      "platform": "tiktok",
+      "headline": "Restul poate aștepta.",
+      "template": "type-only",
+      "path": "ads/post-5.jpg"
     }
   ],
   "voiceover": {
