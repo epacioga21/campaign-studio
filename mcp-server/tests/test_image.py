@@ -18,6 +18,7 @@ class FakeImageProvider:
 
     file_extension: str = ".png"
     is_paid: bool = False
+    received: Sequence[Path] = ()
 
     def generate(
         self,
@@ -27,6 +28,7 @@ class FakeImageProvider:
         aspect_ratio: AspectRatio = "1:1",
         references: Sequence[Path] = (),
     ) -> None:
+        self.received = references
         output_path.write_text(f"{prompt}|{','.join(colors)}", encoding="utf-8")
 
 
@@ -135,3 +137,23 @@ def test_tool_passes_aspect_ratio(project: Path) -> None:
     asyncio.run(server.mcp.call_tool("generate_image", arguments))
     svg = (project / "output" / "aurora" / "images" / "post-1.svg").read_text(encoding="utf-8")
     assert 'viewBox="0 0 1080 1920"' in svg
+
+
+@pytest.mark.parametrize("show_product", [True, False])
+def test_tool_sends_product_photo(
+    project: Path, monkeypatch: pytest.MonkeyPatch, show_product: bool
+) -> None:
+    photo = project / "brand" / "product.jpg"
+    photo.write_bytes(b"photo")
+    with (project / "brand" / "nordlys.yaml").open("a", encoding="utf-8") as brand:
+        brand.write("product: product.jpg\n")
+    provider = FakeImageProvider()
+    monkeypatch.setattr(server, "image_provider_from_env", lambda: provider)
+    arguments = {
+        "slug": "aurora",
+        "image_id": "post-1",
+        "prompt": "The bag from image 1",
+        "show_product": show_product,
+    }
+    asyncio.run(server.mcp.call_tool("generate_image", arguments))
+    assert list(provider.received) == ([photo] if show_product else [])

@@ -12,7 +12,7 @@ import anyio.to_thread
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-from campaign_studio.config import load_brand, load_environment
+from campaign_studio.config import brand_file, load_brand, load_environment
 from campaign_studio.models import (
     AspectRatio,
     BrandCheckResult,
@@ -61,18 +61,27 @@ async def generate_image(
         AspectRatio,
         Field(description="Instagram 4:5, TikTok 9:16, LinkedIn 16:9"),
     ] = "1:1",
+    show_product: Annotated[
+        bool,
+        Field(description="Send the product photo along, so the bag and cup look the same"),
+    ] = True,
 ) -> ImageConcept:
     """Create one campaign image. This may cost money, depending on .env.
 
     Saves it in output/<slug>/images/ and returns the entry to put in the
     "images" list of campaign.json. Reusing an image_id replaces that image.
+    With show_product, call the product photo "image 1" in the prompt and say
+    which parts to use, for example "the coffee bag and the cup from image 1".
     Paid images are limited per campaign; do not retry a failed call in a loop.
     """
     provider = image_provider_from_env()
-    colors = load_brand().colors
+    brand = load_brand()
+    references = [brand_file(brand.product)] if show_product and brand.product else []
     # A paid image takes a while, so it runs in a thread and the server stays responsive.
     return await anyio.to_thread.run_sync(
-        lambda: image.generate_image(slug, image_id, prompt, colors, provider, aspect_ratio)
+        lambda: image.generate_image(
+            slug, image_id, prompt, brand.colors, provider, aspect_ratio, references
+        )
     )
 
 

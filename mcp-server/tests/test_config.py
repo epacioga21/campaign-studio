@@ -48,6 +48,8 @@ def test_real_brand_kit_files_are_usable(monkeypatch: pytest.MonkeyPatch) -> Non
     brand = load_brand()
     assert brand.logo is not None and brand.fonts is not None
     ElementTree.parse(brand_file(brand.logo))
+    assert brand.product is not None
+    assert brand_file(brand.product).read_bytes()[:2] == b"\xff\xd8"  # JPEG
     for font in (brand.fonts.headline, brand.fonts.body):
         assert brand_file(font).read_bytes()[:4] == b"\x00\x01\x00\x00"  # TrueType
 
