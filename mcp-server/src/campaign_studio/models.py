@@ -121,6 +121,13 @@ class BrandCheckResult(StrictModel):
     violations: list[Violation] = Field(default_factory=list)
 
 
+class PreviewResult(StrictModel):
+    """Where the preview was saved, and what is missing from it."""
+
+    path: RelativePath
+    warnings: list[str] = Field(default_factory=list)
+
+
 def is_valid_slug(value: str) -> bool:
     """Return True if `value` is a safe folder or file name."""
     return len(value) <= 80 and re.fullmatch(SLUG_PATTERN, value) is not None

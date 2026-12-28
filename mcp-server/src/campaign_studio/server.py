@@ -12,11 +12,18 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
 from campaign_studio.config import load_brand
-from campaign_studio.models import BrandCheckResult, ImageConcept, NonEmptyText, Slug, Voiceover
+from campaign_studio.models import (
+    BrandCheckResult,
+    ImageConcept,
+    NonEmptyText,
+    PreviewResult,
+    Slug,
+    Voiceover,
+)
 from campaign_studio.providers.base import ImageProvider, VoiceProvider
 from campaign_studio.providers.macos_say import SayVoiceProvider
 from campaign_studio.providers.placeholder_svg import PlaceholderSvgProvider
-from campaign_studio.tools import brand_rules, image, voiceover
+from campaign_studio.tools import brand_rules, image, preview, voiceover
 
 logger = logging.getLogger("campaign_studio")
 
@@ -73,6 +80,19 @@ def generate_voiceover(
     campaign.json. Each campaign has one voiceover; a new one replaces it.
     """
     return voiceover.generate_voiceover(slug, text, voice, voice_provider)
+
+
+@mcp.tool()
+def build_preview(
+    slug: Annotated[Slug, Field(description="Campaign folder name, such as 'aurora-blend'")],
+) -> PreviewResult:
+    """Build the HTML preview from output/<slug>/campaign.json.
+
+    Save campaign.json first. The image with image_id "post-1" is shown with the
+    first post, "post-2" with the second, and so on. Returns the preview path
+    and warnings about missing images or audio.
+    """
+    return preview.build_preview(slug, load_brand())
 
 
 def configure_logging() -> None:

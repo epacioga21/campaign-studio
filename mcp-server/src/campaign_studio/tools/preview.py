@@ -1,0 +1,158 @@
+"""Builds a single-file HTML preview from campaign.json.
+
+Images and audio are embedded in the page, so preview.html can be moved or sent
+on its own. All campaign text is escaped before it goes into the HTML.
+"""
+
+import base64
+from html import escape
+from pathlib import Path
+
+from campaign_studio.config import campaign_file
+from campaign_studio.models import Brand, Campaign, ImageConcept, PreviewResult, SocialPost
+
+CAMPAIGN_FILE = "campaign.json"
+PREVIEW_FILE = "preview.html"
+
+IMAGE_TYPES = {
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+AUDIO_TYPES = {".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav"}
+PLATFORM_NAMES = {"instagram": "Instagram", "tiktok": "TikTok", "linkedin": "LinkedIn"}
+
+STYLE = """
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font: 17px/1.55 system-ui, sans-serif; }
+header { background: var(--ink); color: var(--paper); }
+header > div, main { max-width: 1080px; margin: 0 auto; padding: 56px 24px; }
+h1 { margin: 0 0 40px; font-size: 1rem; font-weight: 600; }
+h2 { margin: 0 0 20px; font: 600 1.5rem/1.2 Georgia, serif; }
+.main-slogan { margin: 0; max-width: 16ch; color: var(--accent); text-wrap: balance;
+  font: 400 clamp(2.4rem, 7vw, 4.6rem)/1.05 Georgia, serif; }
+.slogans { margin: 32px 0 0; padding: 0; list-style: none; font: 1.2rem/1.6 Georgia, serif; }
+audio { display: block; width: 100%; max-width: 420px; margin-top: 36px; }
+section + section { margin-top: 56px; }
+.grid { display: grid; gap: 32px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+article { overflow-wrap: anywhere; }
+img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+h3 { margin: 16px 0 4px; font-size: 1rem; }
+article p { margin: 0; white-space: pre-line; }
+.tags { margin-top: 8px; opacity: .75; }
+.missing { padding: 16px; border: 1px dashed currentColor; border-radius: 6px; }
+header .missing { margin-top: 36px; }
+"""
+
+
+def build_preview(slug: str, brand: Brand) -> PreviewResult:
+    """Validate campaign.json and write output/<slug>/preview.html."""
+    source = campaign_file(slug, CAMPAIGN_FILE)
+    if not source.is_file():
+        raise FileNotFoundError(f"output/{slug}/{CAMPAIGN_FILE} does not exist; create it first")
+    campaign = Campaign.model_validate_json(source.read_text(encoding="utf-8"))
+    if campaign.slug != slug:
+        raise ValueError(f"{CAMPAIGN_FILE} has slug {campaign.slug!r}, but its folder is {slug!r}")
+
+    warnings: list[str] = []
+    html = _render_page(campaign, brand, warnings)
+    campaign_file(slug, PREVIEW_FILE).write_text(html, encoding="utf-8")
+    return PreviewResult(path=f"output/{slug}/{PREVIEW_FILE}", warnings=warnings)
+
+
+def _render_page(campaign: Campaign, brand: Brand, warnings: list[str]) -> str:
+    images = {image.image_id: image for image in campaign.images}
+    posts: list[str] = []
+    for number, post in enumerate(campaign.posts, start=1):
+        image_id = f"post-{number}"
+        image = images.pop(image_id, None)
+        if image is None:
+            warnings.append(f"Post {number} has no image with image_id '{image_id}'")
+        posts.append(_render_post(campaign.slug, post, image, warnings))
+
+    # Images that belong to no post still appear, in a section of their own.
+    extra = "\n".join(
+        f"<article>{_render_image(campaign.slug, image, warnings)}</article>"
+        for image in images.values()
+    )
+    extra_section = (
+        f'<section><h2>More images</h2><div class="grid">{extra}</div></section>' if extra else ""
+    )
+
+    main_slogan, *other_slogans = campaign.slogans
+    slogan_items = "".join(f"<li>{escape(slogan.text)}</li>" for slogan in other_slogans)
+    slogans = f'<ul class="slogans">{slogan_items}</ul>' if slogan_items else ""
+
+    ink = brand.colors[0]
+    accent = brand.colors[1] if len(brand.colors) > 1 else "#FFFFFF"
+    paper = brand.colors[2] if len(brand.colors) > 2 else "#FFFFFF"
+    newline = "\n"
+    return f"""<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'">
+<title>{escape(campaign.title)} – {escape(brand.name)}</title>
+<style>:root {{ --ink: {ink}; --accent: {accent}; --paper: {paper}; }}{STYLE}</style>
+</head>
+<body>
+<header><div>
+<h1>{escape(brand.name)}: {escape(campaign.title)}</h1>
+<p class="main-slogan">{escape(main_slogan.text)}</p>
+{slogans}
+{_render_voiceover(campaign, warnings)}
+</div></header>
+<main>
+<section><h2>Posts</h2><div class="grid">
+{newline.join(posts)}
+</div></section>
+{extra_section}
+</main>
+</body>
+</html>
+"""
+
+
+def _render_post(
+    slug: str, post: SocialPost, image: ImageConcept | None, warnings: list[str]
+) -> str:
+    picture = _render_image(slug, image, warnings) if image else ""
+    tags = " ".join(f"#{escape(tag.lstrip('#'))}" for tag in post.hashtags)
+    tag_line = f'<p class="tags">{tags}</p>' if tags else ""
+    platform = PLATFORM_NAMES[post.platform]
+    return f"<article>{picture}<h3>{platform}</h3><p>{escape(post.text)}</p>{tag_line}</article>"
+
+
+def _render_image(slug: str, image: ImageConcept, warnings: list[str]) -> str:
+    source = _embed(slug, image.path, IMAGE_TYPES)
+    if source is None:
+        warnings.append(f"Image file missing or unsupported: {image.image_id}")
+        return f'<p class="missing">Image not available: {escape(image.image_id)}</p>'
+    return f'<img src="{source}" alt="{escape(image.prompt)}">'
+
+
+def _render_voiceover(campaign: Campaign, warnings: list[str]) -> str:
+    if campaign.voiceover is None:
+        warnings.append("The campaign has no voiceover")
+        return ""
+    source = _embed(campaign.slug, campaign.voiceover.path, AUDIO_TYPES)
+    if source is None:
+        warnings.append("Voiceover file missing or unsupported")
+        return '<p class="missing">Voiceover not available</p>'
+    return f'<audio controls src="{source}" aria-label="Voiceover"></audio>'
+
+
+def _embed(slug: str, relative_path: str | None, types: dict[str, str]) -> str | None:
+    """Return the file as a data: URL, or None if it cannot be shown."""
+    if relative_path is None:
+        return None
+    media_type = types.get(Path(relative_path).suffix.lower())
+    path = campaign_file(slug, relative_path)
+    if media_type is None or not path.is_file():
+        return None
+    return f"data:{media_type};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
