@@ -1,0 +1,126 @@
+"""Data models shared by the tools. Pydantic validates every field."""
+
+import re
+from pathlib import PurePosixPath
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+
+
+def _check_relative_path(value: str) -> str:
+    """Accept only paths that stay inside the campaign folder."""
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or "\\" in value or ":" in value:
+        raise ValueError("must be a relative path inside the campaign folder")
+    return value
+
+
+Slug = Annotated[str, StringConstraints(pattern=SLUG_PATTERN, max_length=80)]
+NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
+RelativePath = Annotated[NonEmptyText, AfterValidator(_check_relative_path)]
+Platform = Literal["instagram", "tiktok", "linkedin"]
+
+
+class StrictModel(BaseModel):
+    """Base model that rejects unknown fields, so typos are caught early."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class Brand(StrictModel):
+    """The brand file (brand/nordlys.yaml)."""
+
+    name: NonEmptyText
+    tone: NonEmptyText
+    banned_words: list[NonEmptyText] = Field(default_factory=list)
+    colors: list[HexColor] = Field(min_length=1)
+    max_slogan_words: int | None = Field(default=None, gt=0)
+    rules: list[NonEmptyText] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _split_rules(cls, data: Any) -> Any:
+        """Move `key: value` entries out of `rules` into their own fields."""
+        if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
+            return data
+        result = dict(data)
+        text_rules: list[Any] = []
+        for rule in data["rules"]:
+            if isinstance(rule, dict):
+                for key, value in rule.items():
+                    if key in result:
+                        raise ValueError(f"'{key}' is defined more than once")
+                    result[key] = value
+            else:
+                text_rules.append(rule)
+        result["rules"] = text_rules
+        return result
+
+
+class Slogan(StrictModel):
+    text: NonEmptyText
+
+
+class SocialPost(StrictModel):
+    platform: Platform
+    text: NonEmptyText
+    hashtags: list[NonEmptyText] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _lowercase_platform(cls, data: Any) -> Any:
+        """Accept "Instagram" as well as "instagram"."""
+        if isinstance(data, dict) and isinstance(data.get("platform"), str):
+            return {**data, "platform": data["platform"].strip().lower()}
+        return data
+
+
+class ImageConcept(StrictModel):
+    image_id: Slug
+    prompt: NonEmptyText
+    path: RelativePath | None = None
+
+
+class Voiceover(StrictModel):
+    text: NonEmptyText
+    voice: NonEmptyText | None = None
+    path: RelativePath | None = None
+
+
+class Campaign(StrictModel):
+    """The full package, stored as output/<slug>/campaign.json."""
+
+    slug: Slug
+    title: NonEmptyText
+    slogans: list[Slogan] = Field(min_length=1)
+    posts: list[SocialPost] = Field(min_length=1)
+    images: list[ImageConcept] = Field(default_factory=list)
+    voiceover: Voiceover | None = None
+
+    @model_validator(mode="after")
+    def _unique_image_ids(self) -> "Campaign":
+        ids = [image.image_id for image in self.images]
+        if len(ids) != len(set(ids)):
+            raise ValueError("image_id values must be unique")
+        return self
+
+
+class Violation(StrictModel):
+    """One problem found by check_brand_rules."""
+
+    rule: NonEmptyText
+    severity: Literal["error", "warning"]
+    message: NonEmptyText
+
+
+class BrandCheckResult(StrictModel):
+    passed: bool
+    violations: list[Violation] = Field(default_factory=list)
+
+
+def is_valid_slug(value: str) -> bool:
+    """Return True if `value` is a safe folder or file name."""
+    return len(value) <= 80 and re.fullmatch(SLUG_PATTERN, value) is not None
