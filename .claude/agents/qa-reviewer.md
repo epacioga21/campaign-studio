@@ -19,6 +19,14 @@ seeing it for the first time. Compare it with brand/product.jpg. FAIL an ad if:
 - the picture does not fit its post, or shows a real brand.
 TikTok ads have an empty area at the bottom on purpose: the app's buttons cover it.
 
+Video plan: read "video_plan" in output/<slug>/visuals.json, before its paid sounds are
+made. FAIL it if:
+- a video uses an ad that is not a full-photo TikTok ad with its headline at the top;
+- an opening effect does not match what the photo shows;
+- the music does not fit the brand's tone, or a prompt names a real song, artist or brand;
+- an effect is used but not described, or a sound has no length.
+You cannot watch or listen, so never claim that a video or sound was checked.
+
 Write output/<slug>/review.md with PASS/FAIL per item. For each FAIL, give the exact
-replacement text, or say what is wrong with the ad and whether it needs a new photo
+replacement text or plan entry, or say what is wrong with the ad and whether it needs a new photo
 (costs money) or only a new layout (free). Keep optional suggestions separate.

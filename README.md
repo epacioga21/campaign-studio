@@ -2,10 +2,10 @@
 
 An MCP server and a set of Claude Code subagents that turn a short marketing brief
 into a campaign package: slogans, social posts, finished ads for Instagram, TikTok and
-LinkedIn, a voiceover and an HTML preview.
+LinkedIn, a voiceover, vertical video ads and an HTML preview.
 
 The brand, Nordlys Coffee, is **fictional**. It is free to run by default;
-AI photos are an optional paid extra.
+AI photos, a natural voice, music and sound effects are optional paid extras.
 
 ## Requirements
 - Python 3.11 or newer
@@ -40,10 +40,12 @@ key. The voice is set by `elevenlabs_voice` in `brand/nordlys.yaml`. This also t
 ```
 /campaign briefs/example-brief.md
 ```
-The copywriter writes the texts, the art-director creates the photos and ads, the
-qa-reviewer checks everything, and the result is saved in `output/<slug>/`. The finished
-ads are in `ads/`. `preview.html` shows the whole campaign in a single file, with the
-images and audio inside.
+The copywriter writes the texts, the art-director creates the photos and ads and plans
+the videos, and the qa-reviewer checks everything. Then the voice, music, effects and
+videos are made. The result is saved in `output/<slug>/`, with the finished ads in `ads/`
+and the videos in `videos/`. `preview.html` shows the whole campaign in a single file, with
+the images, audio and videos inside. Videos need real photos, so the free placeholder cards
+give a campaign without them.
 
 ## Tools
 | Tool | What it does |
@@ -60,7 +62,7 @@ images and audio inside.
 covers the rest.
 
 [examples/campaign.json](examples/campaign.json) shows the campaign format. Its
-images, ads and audio are not included.
+images, ads, audio and videos are not included.
 
 ## Project layout
 - `brand/`: the brand file, with its rules, colors and banned words
@@ -69,8 +71,9 @@ images, ads and audio are not included.
 - `mcp-server/src/campaign_studio/server.py`: registers the tools
 - `mcp-server/src/campaign_studio/tools/`: the logic of each tool
 - `mcp-server/src/campaign_studio/ad_layouts.py`: the three ad designs
-- `mcp-server/src/campaign_studio/providers/`: image and voice services. To use
-  another one, add a class with the same method and change one line in `server.py`.
+- `mcp-server/src/campaign_studio/video.py`: draws the videos and mixes their sound
+- `mcp-server/src/campaign_studio/providers/`: image, voice and sound services. To
+  use another one, add a class with the same methods and choose it in `factory.py`.
 
 ## Tests
 ```

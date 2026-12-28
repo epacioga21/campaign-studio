@@ -29,6 +29,6 @@ The brand is FICTIONAL (Nordlys Coffee). Never use real brands or characters.
 - Keep README, examples, and a demo GIF up to date.
 
 ## Workflow
-`/campaign <brief file>` -> copywriter -> art-director -> tools -> qa-reviewer -> preview.
+`/campaign <brief file>` -> copywriter -> art-director -> qa-reviewer -> sound and videos -> preview.
 Campaign data is stored as `output/<slug>/campaign.json`; finished ads are in
-`output/<slug>/ads/`.
+`output/<slug>/ads/`, and videos in `output/<slug>/videos/`.

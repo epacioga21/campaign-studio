@@ -94,7 +94,7 @@
       "image_id": "post-2",
       "platform": "tiktok",
       "headline": "Pui apa. Aștepți.",
-      "template": "split",
+      "template": "full-photo",
       "path": "ads/post-2.jpg"
     },
     {
@@ -123,5 +123,27 @@
     "text": "Dimineața începe blând.",
     "voice": "Ioana",
     "path": "voiceover.m4a"
-  }
+  },
+  "sounds": [
+    {
+      "sound_id": "music",
+      "kind": "music",
+      "prompt": "Warm, calm acoustic instrumental, soft guitar and felt piano, around 80 BPM",
+      "path": "sounds/music.mp3"
+    },
+    {
+      "sound_id": "water",
+      "kind": "effect",
+      "prompt": "Hot water being poured slowly over ground coffee, close-up, no voices, no music",
+      "path": "sounds/water.mp3"
+    }
+  ],
+  "videos": [
+    {
+      "image_id": "post-2",
+      "headline": "Pui apa. Aștepți.",
+      "duration_seconds": 9.6,
+      "path": "videos/post-2.mp4"
+    }
+  ]
 }
