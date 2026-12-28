@@ -1,6 +1,20 @@
 name: Nordlys Coffee   # fictional
 tone: warm, calm, slightly playful; short sentences
-banned_words: [cheap, best ever, guaranteed, revolutionary]
+# Bilingual. Case and diacritics are ignored; a final * matches any word ending.
+banned_words:
+  # EN
+  - cheap
+  - best ever
+  - guaranteed
+  - revolutionary
+  # RO
+  - ieftin*          # cheap: ieftin, ieftină, ieftine, ieftinul
+  - cel mai bun      # best ever, in its four forms
+  - cea mai bună
+  - cei mai buni
+  - cele mai bune
+  - garantat*        # guaranteed: garantat, garantată, garantate
+  - revoluționar*    # revolutionary: revoluționar, revoluționară
 colors: ["#1B2A41", "#F2B544", "#F5F1E8"]
 rules:
   - max_slogan_words: 7

@@ -6,12 +6,34 @@ All logging goes to stderr.
 
 import logging
 import sys
+from typing import Annotated
 
 from mcp.server.fastmcp import FastMCP
+from pydantic import Field
+
+from campaign_studio.config import load_brand
+from campaign_studio.models import BrandCheckResult, NonEmptyText
+from campaign_studio.tools import brand_rules
 
 logger = logging.getLogger("campaign_studio")
 
 mcp = FastMCP("campaign-studio")
+
+
+@mcp.tool()
+def check_brand_rules(
+    text: Annotated[NonEmptyText, Field(description="The slogan or post to check")],
+    kind: Annotated[
+        brand_rules.TextKind,
+        Field(description="'slogan' also checks length; 'post' also checks the morning ritual"),
+    ],
+) -> BrandCheckResult:
+    """Check one Romanian or English text against the brand rules.
+
+    Returns passed=false if any error is found. Warnings do not fail the check
+    but need a human or reviewer decision. Include hashtags in the text.
+    """
+    return brand_rules.check_brand_rules(text, kind, load_brand())
 
 
 def configure_logging() -> None:

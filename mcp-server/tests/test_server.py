@@ -12,9 +12,10 @@ def test_server_name() -> None:
     assert mcp.name == "campaign-studio"
 
 
-def test_no_tools_registered_yet() -> None:
+def test_registered_tools() -> None:
     tools = asyncio.run(mcp.list_tools())
-    assert tools == []
+    assert {tool.name for tool in tools} == {"check_brand_rules"}
+    assert all(tool.description for tool in tools)
 
 
 def test_logging_goes_to_stderr_not_stdout(capsys: pytest.CaptureFixture[str]) -> None:
