@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "campaign-studio": {
+      "command": "${CLAUDE_PROJECT_DIR:-.}/mcp-server/.venv/bin/python",
+      "args": ["-m", "campaign_studio.server"]
+    }
+  }
+}

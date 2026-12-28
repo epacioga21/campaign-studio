@@ -1,0 +1,85 @@
+{
+  "slug": "aurora-blend",
+  "title": "Aurora Blend",
+  "slogans": [
+    {
+      "text": "Dimineața începe blând"
+    },
+    {
+      "text": "Caramel, migdale, liniște"
+    },
+    {
+      "text": "Zece minute doar ale tale"
+    }
+  ],
+  "posts": [
+    {
+      "platform": "Instagram",
+      "text": "Caramel, migdale și o dimineață fără grabă.",
+      "hashtags": [
+        "AuroraBlend",
+        "dimineata"
+      ]
+    },
+    {
+      "platform": "TikTok",
+      "text": "Pui apa. Aștepți. Miroase a dimineață.",
+      "hashtags": [
+        "ritual"
+      ]
+    },
+    {
+      "platform": "LinkedIn",
+      "text": "Înainte de prima ședință, zece minute doar ale tale. Aurora Blend, pentru ritualul de dimineață.",
+      "hashtags": [
+        "NordlysCoffee"
+      ]
+    },
+    {
+      "platform": "Instagram",
+      "text": "Lumina intră. Cafeaua e gata. Dimineața poate începe.",
+      "hashtags": [
+        "AuroraBlend"
+      ]
+    },
+    {
+      "platform": "TikTok",
+      "text": "Prima gură de dimineață. Restul poate aștepta.",
+      "hashtags": [
+        "cafea"
+      ]
+    }
+  ],
+  "images": [
+    {
+      "image_id": "post-1",
+      "prompt": "O cană aburindă pe pervaz, lumină caldă",
+      "path": "images/post-1.svg"
+    },
+    {
+      "image_id": "post-2",
+      "prompt": "Apă turnată lent peste cafea, prim-plan",
+      "path": "images/post-2.svg"
+    },
+    {
+      "image_id": "post-3",
+      "prompt": "Birou ordonat, cană și caiet, soare de dimineață",
+      "path": "images/post-3.svg"
+    },
+    {
+      "image_id": "post-4",
+      "prompt": "Raze de soare pe o masă de lemn",
+      "path": "images/post-4.svg"
+    },
+    {
+      "image_id": "post-5",
+      "prompt": "Mâini care țin o cană caldă",
+      "path": "images/post-5.svg"
+    }
+  ],
+  "voiceover": {
+    "text": "Dimineața începe blând.",
+    "voice": "Ioana",
+    "path": "voiceover.m4a"
+  }
+}
