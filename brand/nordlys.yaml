@@ -16,6 +16,11 @@ banned_words:
   - garantat*        # guaranteed: garantat, garantată, garantate
   - revoluționar*    # revolutionary: revoluționar, revoluționară
 colors: ["#1B2A41", "#F2B544", "#F5F1E8"]
+# Files below are in this folder. Fonts are open licensed (see fonts/*-OFL.txt).
+logo: logo.svg
+fonts:
+  headline: fonts/Fraunces.ttf
+  body: fonts/Figtree.ttf
 rules:
   - max_slogan_words: 7
   - no health claims

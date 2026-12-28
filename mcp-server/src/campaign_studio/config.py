@@ -47,6 +47,17 @@ def campaign_file(slug: str, relative_path: str) -> Path:
     return path
 
 
+def brand_file(relative_path: str) -> Path:
+    """Return an existing file in brand/, refusing links that lead outside it."""
+    folder = (project_root() / BRAND_FILE).parent.resolve()
+    path = (folder / relative_path).resolve()
+    if not path.is_relative_to(folder):
+        raise ValueError(f"Path {relative_path!r} is outside the brand folder")
+    if not path.is_file():
+        raise FileNotFoundError(f"Brand file not found: brand/{relative_path}")
+    return path
+
+
 def load_brand() -> Brand:
     """Read and validate the brand file."""
     text = (project_root() / BRAND_FILE).read_text(encoding="utf-8")

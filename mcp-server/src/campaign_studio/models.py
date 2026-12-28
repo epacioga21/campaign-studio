@@ -10,10 +10,10 @@ SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 
 
 def _check_relative_path(value: str) -> str:
-    """Accept only paths that stay inside the campaign folder."""
+    """Accept only paths that stay inside the folder they are used in."""
     path = PurePosixPath(value)
     if path.is_absolute() or ".." in path.parts or "\\" in value or ":" in value:
-        raise ValueError("must be a relative path inside the campaign folder")
+        raise ValueError("must be a relative path that stays inside its folder")
     return value
 
 
@@ -30,6 +30,13 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class BrandFonts(StrictModel):
+    """Font files, relative to the brand folder."""
+
+    headline: RelativePath
+    body: RelativePath
+
+
 class Brand(StrictModel):
     """The brand file (brand/nordlys.yaml)."""
 
@@ -37,6 +44,8 @@ class Brand(StrictModel):
     tone: NonEmptyText
     banned_words: list[NonEmptyText] = Field(default_factory=list)
     colors: list[HexColor] = Field(min_length=1)
+    logo: RelativePath | None = None
+    fonts: BrandFonts | None = None
     max_slogan_words: int | None = Field(default=None, gt=0)
     rules: list[NonEmptyText] = Field(default_factory=list)
 
