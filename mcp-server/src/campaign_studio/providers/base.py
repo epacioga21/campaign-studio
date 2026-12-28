@@ -9,17 +9,35 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
+from campaign_studio.models import AspectRatio
+
 
 class ProviderError(RuntimeError):
     """A provider could not produce its file."""
 
 
+class RequestRejected(ProviderError):
+    """The request was refused before any work started, so nothing was charged."""
+
+
 class ImageProvider(Protocol):
     file_extension: str
     """Extension of the files it writes, such as ".svg"."""
+    is_paid: bool
+    """True if each image costs money, so the per-campaign limit applies."""
 
-    def generate(self, prompt: str, colors: Sequence[str], output_path: Path) -> None:
-        """Create an image for `prompt` at `output_path`, or raise ProviderError."""
+    def generate(
+        self,
+        prompt: str,
+        colors: Sequence[str],
+        output_path: Path,
+        aspect_ratio: AspectRatio = "1:1",
+        references: Sequence[Path] = (),
+    ) -> None:
+        """Create an image for `prompt` at `output_path`, or raise ProviderError.
+
+        `references` are pictures to stay consistent with, such as the product.
+        """
         ...
 
 

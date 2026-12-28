@@ -7,9 +7,15 @@ from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
+from campaign_studio.models import AspectRatio
 from campaign_studio.providers.base import ProviderError
 
-SIZE = 1080
+SIZES: dict[AspectRatio, tuple[int, int]] = {
+    "1:1": (1080, 1080),
+    "4:5": (1080, 1350),
+    "9:16": (1080, 1920),
+    "16:9": (1920, 1080),
+}
 MAX_LINES = 8
 LINE_LENGTH = 38
 # Control characters that are not allowed in XML, even when escaped.
@@ -18,13 +24,22 @@ _INVALID_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff
 
 class PlaceholderSvgProvider:
     file_extension: str = ".svg"
+    is_paid: bool = False
 
-    def generate(self, prompt: str, colors: Sequence[str], output_path: Path) -> None:
+    def generate(
+        self,
+        prompt: str,
+        colors: Sequence[str],
+        output_path: Path,
+        aspect_ratio: AspectRatio = "1:1",
+        references: Sequence[Path] = (),
+    ) -> None:
         if not colors:
             raise ProviderError("At least one brand color is required")
-        output_path.write_text(self._render(prompt, colors), encoding="utf-8")
+        output_path.write_text(self._render(prompt, colors, aspect_ratio), encoding="utf-8")
 
-    def _render(self, prompt: str, colors: Sequence[str]) -> str:
+    def _render(self, prompt: str, colors: Sequence[str], aspect_ratio: AspectRatio) -> str:
+        width, height = SIZES[aspect_ratio]
         background = colors[0]
         accent = colors[1] if len(colors) > 1 else "#FFFFFF"
         foreground = colors[2] if len(colors) > 2 else "#FFFFFF"
@@ -43,13 +58,13 @@ class PlaceholderSvgProvider:
         sun_y = 200 + digest[1] * 160 // 255
         radius = 90 + digest[2] * 60 // 255
 
-        return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SIZE} {SIZE}" role="img">
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img">
   <title>{escape(clean)}</title>
-  <rect width="{SIZE}" height="{SIZE}" fill="{escape(background)}"/>
+  <rect width="{width}" height="{height}" fill="{escape(background)}"/>
   <circle cx="{sun_x}" cy="{sun_y}" r="{radius}" fill="{escape(accent)}"/>
-  <text x="90" y="600" font-family="Georgia, serif" font-size="42" fill="{escape(foreground)}">
+  <text x="90" y="{height - 480}" font-family="Georgia, serif" font-size="42" fill="{escape(foreground)}">
 {text}
   </text>
-  <text x="90" y="1020" font-family="sans-serif" font-size="24" fill="{escape(foreground)}" opacity="0.7">Placeholder image</text>
+  <text x="90" y="{height - 60}" font-family="sans-serif" font-size="24" fill="{escape(foreground)}" opacity="0.7">Placeholder image</text>
 </svg>
 """

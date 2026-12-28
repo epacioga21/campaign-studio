@@ -21,6 +21,7 @@ Slug = Annotated[str, StringConstraints(pattern=SLUG_PATTERN, max_length=80)]
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
 RelativePath = Annotated[NonEmptyText, AfterValidator(_check_relative_path)]
+AspectRatio = Literal["1:1", "4:5", "9:16", "16:9"]
 Platform = Literal["instagram", "tiktok", "linkedin"]
 
 

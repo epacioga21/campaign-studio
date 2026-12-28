@@ -8,11 +8,13 @@ import logging
 import sys
 from typing import Annotated
 
+import anyio.to_thread
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-from campaign_studio.config import load_brand
+from campaign_studio.config import load_brand, load_environment
 from campaign_studio.models import (
+    AspectRatio,
     BrandCheckResult,
     ImageConcept,
     NonEmptyText,
@@ -20,17 +22,16 @@ from campaign_studio.models import (
     Slug,
     Voiceover,
 )
-from campaign_studio.providers.base import ImageProvider, VoiceProvider
+from campaign_studio.providers.base import VoiceProvider
+from campaign_studio.providers.factory import image_provider_from_env
 from campaign_studio.providers.macos_say import SayVoiceProvider
-from campaign_studio.providers.placeholder_svg import PlaceholderSvgProvider
 from campaign_studio.tools import brand_rules, image, preview, voiceover
 
 logger = logging.getLogger("campaign_studio")
 
 mcp = FastMCP("campaign-studio")
 
-# Swap these lines to use other image or voice services.
-image_provider: ImageProvider = PlaceholderSvgProvider()
+# Swap this line to use another voice service. Images are chosen in .env.
 voice_provider: VoiceProvider = SayVoiceProvider()
 DEFAULT_VOICE = "Ioana"  # Romanian, like the briefs
 
@@ -52,17 +53,27 @@ def check_brand_rules(
 
 
 @mcp.tool()
-def generate_image(
+async def generate_image(
     slug: Annotated[Slug, Field(description="Campaign folder name, such as 'aurora-blend'")],
     image_id: Annotated[Slug, Field(description="Image name without extension, such as 'post-1'")],
     prompt: Annotated[NonEmptyText, Field(description="What the image should show")],
+    aspect_ratio: Annotated[
+        AspectRatio,
+        Field(description="Instagram 4:5, TikTok 9:16, LinkedIn 16:9"),
+    ] = "1:1",
 ) -> ImageConcept:
-    """Create one campaign image in the brand colors.
+    """Create one campaign image. This may cost money, depending on .env.
 
     Saves it in output/<slug>/images/ and returns the entry to put in the
     "images" list of campaign.json. Reusing an image_id replaces that image.
+    Paid images are limited per campaign; do not retry a failed call in a loop.
     """
-    return image.generate_image(slug, image_id, prompt, load_brand().colors, image_provider)
+    provider = image_provider_from_env()
+    colors = load_brand().colors
+    # A paid image takes a while, so it runs in a thread and the server stays responsive.
+    return await anyio.to_thread.run_sync(
+        lambda: image.generate_image(slug, image_id, prompt, colors, provider, aspect_ratio)
+    )
 
 
 @mcp.tool()
@@ -108,6 +119,7 @@ def configure_logging() -> None:
 def main() -> None:
     """Start the server and block until the client disconnects."""
     configure_logging()
+    load_environment()
     logger.info("Starting Campaign Studio MCP server")
     mcp.run(transport="stdio")
 

@@ -7,8 +7,10 @@ The brand is FICTIONAL (Nordlys Coffee). Never use real brands or characters.
 ## Stack
 - MCP server: Python 3.11+, official `mcp` SDK (FastMCP), pydantic v2, PyYAML,
   pytest. Stdio transport.
-- No paid APIs in v1. Providers are Protocols; v1 uses a placeholder SVG image
-  provider and the macOS `say` command for voice.
+- Providers are Protocols. The defaults are free: a placeholder SVG image provider
+  and the macOS `say` command for voice.
+- Paid APIs are opt-in through `.env`. The only one is FLUX 3.1 Image, with a limit
+  on images per campaign. Tests must never call a paid API.
 
 ## Commands
 - Setup: `cd mcp-server && python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"`

@@ -4,7 +4,8 @@ An MCP server and a set of Claude Code subagents that turn a short marketing bri
 into a campaign package: slogans, social posts, placeholder images, a voiceover and
 an HTML preview.
 
-The brand, Nordlys Coffee, is **fictional**. Version 1 uses no paid APIs.
+The brand, Nordlys Coffee, is **fictional**. It is free to run by default;
+AI photos are an optional paid extra.
 
 ## Requirements
 - Python 3.11 or newer
@@ -22,6 +23,12 @@ pip install -e ".[dev]"
 Then start Claude Code in the project folder and approve the `campaign-studio`
 server when asked. `/mcp` shows whether it is connected.
 
+### Optional: AI photos
+By default, images are free placeholder cards. For real photos, copy `.env.example`
+to `.env`, set `IMAGE_PROVIDER=flux` and add a [Black Forest Labs](https://bfl.ai) API
+key. Each photo costs about $0.06, and each campaign is limited to 20 photos unless you
+change `MAX_PAID_IMAGES_PER_CAMPAIGN`. Reconnect the server in `/mcp` after editing `.env`.
+
 ## Use
 ```
 /campaign briefs/example-brief.md
@@ -34,7 +41,7 @@ Open `preview.html` there: it is a single file with the images and audio inside.
 | Tool | What it does |
 |---|---|
 | `check_brand_rules` | Checks a slogan or post against `brand/nordlys.yaml`, in Romanian and English |
-| `generate_image` | Creates a placeholder SVG in the brand colors |
+| `generate_image` | Creates a placeholder card, or an AI photo with FLUX 3.1 |
 | `generate_voiceover` | Reads a text aloud into an `.m4a` file |
 | `build_preview` | Turns `campaign.json` into `preview.html` |
 

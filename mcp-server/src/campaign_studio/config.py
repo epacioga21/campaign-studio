@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import yaml
+from dotenv import load_dotenv
 
 from campaign_studio.models import Brand, is_valid_slug
 
@@ -23,6 +24,11 @@ def project_root() -> Path:
         if (parent / BRAND_FILE).is_file():
             return parent
     raise FileNotFoundError(f"Project root not found; set {ROOT_ENV_VAR}")
+
+
+def load_environment() -> None:
+    """Read settings and keys from .env. Existing variables take priority."""
+    load_dotenv(project_root() / ".env")
 
 
 def campaign_dir(slug: str) -> Path:
