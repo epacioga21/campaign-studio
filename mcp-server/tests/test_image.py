@@ -1,0 +1,68 @@
+"""Tests for the generate_image tool."""
+
+import asyncio
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+from mcp.server.fastmcp.exceptions import ToolError
+
+from campaign_studio import server
+from campaign_studio.models import ImageConcept
+from campaign_studio.tools.image import generate_image
+
+
+class FakeImageProvider:
+    """Fits ImageProvider without inheriting from it."""
+
+    file_extension: str = ".png"
+
+    def generate(self, prompt: str, colors: Sequence[str], output_path: Path) -> None:
+        output_path.write_text(f"{prompt}|{','.join(colors)}", encoding="utf-8")
+
+
+def test_writes_image_and_returns_entry(project: Path) -> None:
+    concept = generate_image("aurora", "post-1", "A cup", ["#FFFFFF"], FakeImageProvider())
+    assert concept == ImageConcept(image_id="post-1", prompt="A cup", path="images/post-1.png")
+    written = project / "output" / "aurora" / "images" / "post-1.png"
+    assert written.read_text(encoding="utf-8") == "A cup|#FFFFFF"
+
+
+def test_same_id_replaces_image(project: Path) -> None:
+    for prompt in ("First", "Second"):
+        generate_image("aurora", "post-1", prompt, ["#FFFFFF"], FakeImageProvider())
+    images = list((project / "output" / "aurora" / "images").iterdir())
+    assert [image.read_text(encoding="utf-8") for image in images] == ["Second|#FFFFFF"]
+
+
+@pytest.mark.parametrize(
+    ("slug", "image_id", "prompt"),
+    [("../evil", "post-1", "A cup"), ("aurora", "../evil", "A cup"), ("aurora", "post-1", "  ")],
+)
+def test_bad_input_writes_nothing(project: Path, slug: str, image_id: str, prompt: str) -> None:
+    with pytest.raises(ValueError):
+        generate_image(slug, image_id, prompt, ["#FFFFFF"], FakeImageProvider())
+    assert list((project / "output").iterdir()) == []
+
+
+def test_symlinked_images_folder_is_rejected(project: Path) -> None:
+    campaign = project / "output" / "aurora"
+    campaign.mkdir()
+    (campaign / "images").symlink_to(project / "brand")
+    with pytest.raises(ValueError, match="outside"):
+        generate_image("aurora", "post-1", "A cup", ["#FFFFFF"], FakeImageProvider())
+
+
+def test_tool_call_through_mcp(project: Path) -> None:
+    arguments = {"slug": "aurora", "image_id": "post-1", "prompt": "O cană caldă"}
+    _, result = asyncio.run(server.mcp.call_tool("generate_image", arguments))
+    assert result["path"] == "images/post-1.svg"
+    svg = (project / "output" / "aurora" / result["path"]).read_text(encoding="utf-8")
+    assert "O cană caldă" in svg
+    assert "#1B2A41" in svg  # color from the brand file
+
+
+def test_tool_rejects_unsafe_slug(project: Path) -> None:
+    arguments = {"slug": "../evil", "image_id": "post-1", "prompt": "A cup"}
+    with pytest.raises(ToolError):
+        asyncio.run(server.mcp.call_tool("generate_image", arguments))

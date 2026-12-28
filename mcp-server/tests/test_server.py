@@ -14,7 +14,7 @@ def test_server_name() -> None:
 
 def test_registered_tools() -> None:
     tools = asyncio.run(mcp.list_tools())
-    assert {tool.name for tool in tools} == {"check_brand_rules"}
+    assert {tool.name for tool in tools} == {"check_brand_rules", "generate_image"}
     assert all(tool.description for tool in tools)
 
 
