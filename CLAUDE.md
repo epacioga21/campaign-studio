@@ -1,0 +1,28 @@
+# Campaign Studio
+
+Turns a short marketing brief into a campaign package: slogans, social posts,
+image concepts + placeholder visuals, a voiceover, and an HTML preview.
+The brand is FICTIONAL (Nordlys Coffee). Never use real brands or characters.
+
+## Stack
+- MCP server: Python 3.11+, official `mcp` SDK (FastMCP), pydantic v2, PyYAML,
+  pytest. Stdio transport.
+- No paid APIs in v1. Providers are Protocols; v1 uses a placeholder SVG image
+  provider and the macOS `say` command for voice.
+
+## Commands
+- Setup: `cd mcp-server && python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"`
+- Tests: `cd mcp-server && pytest`
+- Run server manually: `python -m campaign_studio.server`
+
+## Rules
+- Plan before coding; work in small steps; one commit per step.
+- Type hints everywhere; validate tool inputs and campaign.json with pydantic.
+- Never print to stdout in the server (stdio transport uses it); use logging to stderr.
+- Never commit secrets; keys go in `.env` (gitignored), keep `.env.example`.
+- Every tool needs at least one pytest test.
+- Keep README, examples, and a demo GIF up to date.
+
+## Workflow
+`/campaign <brief file>` -> copywriter -> art-director -> tools -> qa-reviewer -> preview.
+Campaign data is stored as `output/<slug>/campaign.json`.
