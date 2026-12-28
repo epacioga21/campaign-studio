@@ -1,9 +1,10 @@
 """Draws finished ads with Pillow: photo, headline, logo and brand colors."""
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 from campaign_studio.config import brand_file
 from campaign_studio.models import (
@@ -51,6 +52,28 @@ class LayoutError(ValueError):
     """The ad cannot be drawn with this content."""
 
 
+@dataclass(frozen=True)
+class Layer:
+    """A transparent picture and where it goes on the ad."""
+
+    image: Image.Image
+    x: int
+    y: int
+
+
+@dataclass(frozen=True)
+class VideoLayers:
+    """The parts of a video that move separately."""
+
+    shade: Image.Image
+    footer: Layer
+    lines: list[Layer]
+    end_card: Image.Image
+    sun: Image.Image
+    sun_x: int
+    horizon: int
+
+
 class AdRenderer:
     """Draws ads for one brand."""
 
@@ -90,6 +113,64 @@ class AdRenderer:
             else:
                 image = self._full_photo(canvas, photo, headline, footer, text_position, focus)
         image.save(output_path, "JPEG", quality=92, subsampling=0)
+
+    def video_layers(
+        self, canvas: Canvas, frames: list[Image.Image], headline: str, slogan: str, footer: str
+    ) -> VideoLayers:
+        """Draw the text and end card of a video.
+
+        `frames` are the first and last pictures of the camera move. Text must be
+        readable on all of them.
+        """
+        lightest = darkest = frames[0]
+        for frame in frames[1:]:
+            lightest = ImageChops.lighter(lightest, frame)
+            darkest = ImageChops.darker(darkest, frame)
+        inner = canvas.width - canvas.left - canvas.right
+        font, lines = self._fit(headline, inner, int(canvas.height * 0.27), canvas.width // 9)
+        text_bottom = canvas.top + _text_height(font, lines)
+        logo_width = self._logo_width(canvas)
+        logo_height = self._logo_height(logo_width)
+        logo_y = canvas.height - canvas.bottom - logo_height
+        boxes: list[tuple[Box, TextPosition]] = [
+            ((canvas.left, canvas.top, canvas.left + inner, text_bottom), "top"),
+            ((canvas.left, logo_y, canvas.left + inner, logo_y + logo_height), "bottom"),
+        ]
+
+        mask = Image.new("L", (canvas.width, canvas.height))
+        if all(self._readable_color(darkest, box) == self._ink for box, _ in boxes):
+            color = self._ink
+        else:
+            color = self._paper
+            for box, edge in boxes:
+                if self._readable_color(lightest, box) != self._paper:
+                    mask = ImageChops.lighter(mask, self._shade_mask(lightest, box, edge))
+        shade = Image.new("RGBA", mask.size, (*self._ink, 255))
+        shade.putalpha(mask)
+
+        line_layers: list[Layer] = []
+        for index, line in enumerate(lines):
+            # The background has the text color, so soft edges get no dark outline.
+            picture = Image.new("RGBA", (inner, _text_height(font, [line])), (*color, 0))
+            self._draw_lines(picture, (0, 0), font, [line], color)
+            line_layers.append(
+                Layer(picture, canvas.left, canvas.top + index * _line_height(font))
+            )
+        footer_picture = Image.new("RGBA", (inner, logo_height), (*color, 0))
+        self._draw_footer(footer_picture, 0, 0, inner, logo_width, footer, color)
+
+        radius, center_x, horizon = self._sun(canvas)
+        sun = Image.new("RGBA", (radius * 2, radius * 2), (*self._accent, 0))
+        _paste_circle(sun, (radius, radius), radius, (*self._accent, 255))
+        return VideoLayers(
+            shade=shade,
+            footer=Layer(footer_picture, canvas.left, logo_y),
+            lines=line_layers,
+            end_card=self._type_only(canvas, slogan, footer, "dark", with_sun=False),
+            sun=sun.crop((0, 0, radius * 2, radius)),
+            sun_x=center_x - radius,
+            horizon=horizon,
+        )
 
     # --- designs ---
 
@@ -170,7 +251,12 @@ class AdRenderer:
         return image
 
     def _type_only(
-        self, canvas: Canvas, headline: str, footer: str | None, color: PanelColor
+        self,
+        canvas: Canvas,
+        headline: str,
+        footer: str | None,
+        color: PanelColor,
+        with_sun: bool = True,
     ) -> Image.Image:
         background, text_color = self._panel(color)
         image = Image.new("RGB", (canvas.width, canvas.height), background)
@@ -179,10 +265,9 @@ class AdRenderer:
 
         # A large sun rises from the bottom edge, like the one in the logo.
         sun = self._paper if color == "accent" else self._accent
-        radius = int(canvas.height * 0.62) if landscape else int(canvas.width * 0.46)
-        center_x = canvas.width - int(radius * 0.45) if landscape else canvas.width // 2
-        center_y = canvas.height if landscape else canvas.height - int(canvas.bottom * 0.55)
-        _paste_circle(image, (center_x, center_y), radius, sun)
+        radius, center_x, center_y = self._sun(canvas)
+        if with_sun:
+            _paste_circle(image, (center_x, center_y), radius, sun)
         if not landscape:
             ImageDraw.Draw(image).rectangle(
                 (0, center_y, canvas.width, canvas.height), fill=background
@@ -211,6 +296,14 @@ class AdRenderer:
 
     # --- parts ---
 
+    def _sun(self, canvas: Canvas) -> tuple[int, int, int]:
+        """Return the radius and center of the large sun."""
+        if canvas.width > canvas.height:
+            radius = int(canvas.height * 0.62)
+            return radius, canvas.width - int(radius * 0.45), canvas.height
+        radius = int(canvas.width * 0.46)
+        return radius, canvas.width // 2, canvas.height - int(canvas.bottom * 0.55)
+
     def _panel(self, color: PanelColor) -> tuple[RGB, RGB]:
         """Return the background and text colors of a panel."""
         return {
@@ -229,6 +322,9 @@ class AdRenderer:
             lines = _wrap(font, text, width)
             if lines is None or len(lines) > 5 or _text_height(font, lines) > height:
                 continue
+            by_sentence = _wrap_sentences(font, text, width)
+            if by_sentence is not None and len(by_sentence) == len(lines):
+                return font, by_sentence
             return font, _balance(font, text, width, lines)
         raise LayoutError(f"The headline is too long for this ad: {text!r}")
 
@@ -293,6 +389,11 @@ class AdRenderer:
 
     def _shade(self, image: Image.Image, box: Box, edge: TextPosition) -> Image.Image:
         """Darken one edge of the photo just enough for light text."""
+        overlay = Image.new("RGB", image.size, self._ink)
+        return Image.composite(overlay, image, self._shade_mask(image, box, edge))
+
+    def _shade_mask(self, image: Image.Image, box: Box, edge: TextPosition) -> Image.Image:
+        """Find the lightest shadow that makes light text readable in `box`."""
         width, height = image.size
         solid_until = box[3] if edge == "top" else height - box[1]
         fade = int(height * 0.22)
@@ -303,11 +404,12 @@ class AdRenderer:
                 past = max(distance - solid_until, 0) / fade
                 alpha = int(strength * max(1 - past, 0) ** 1.6)
                 column.putpixel((0, distance if edge == "top" else height - 1 - distance), alpha)
-            shaded = Image.composite(overlay, image, column.resize(image.size))
+            mask = column.resize(image.size)
+            shaded = Image.composite(overlay, image, mask)
             _, lightest = _luminance_range(shaded, box)
             if _contrast(_luminance(self._paper), lightest) >= MIN_CONTRAST:
-                return shaded
-        return shaded
+                return mask
+        return mask
 
 
 # --- helpers ---
@@ -322,7 +424,12 @@ def _cover(photo: Image.Image, size: tuple[int, int], focus: PhotoFocus) -> Imag
     return ImageOps.fit(photo, size, Image.Resampling.LANCZOS, centering=FOCUS_POINTS[focus])
 
 
-def _paste_circle(image: Image.Image, center: tuple[int, int], radius: int, color: RGB) -> None:
+def _paste_circle(
+    image: Image.Image,
+    center: tuple[int, int],
+    radius: int,
+    color: RGB | tuple[int, int, int, int],
+) -> None:
     """Draw a circle with smooth edges."""
     scale = 4
     mask = Image.new("L", (radius * 2 * scale, radius * 2 * scale))
@@ -370,6 +477,17 @@ def _wrap(font: ImageFont.FreeTypeFont, text: str, width: int) -> list[str] | No
             lines[-1] = f"{lines[-1]} {word}"
         else:
             lines.append(word)
+    return lines
+
+
+def _wrap_sentences(font: ImageFont.FreeTypeFont, text: str, width: int) -> list[str] | None:
+    """Start each sentence on a new line, or return None if that is not possible."""
+    lines: list[str] = []
+    for sentence in re.split(r"(?<=[.!?…])\s+", text.strip()):
+        wrapped = _wrap(font, sentence, width)
+        if wrapped is None:
+            return None
+        lines += _balance(font, sentence, width, wrapped)
     return lines
 
 

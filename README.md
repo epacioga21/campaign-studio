@@ -10,6 +10,7 @@ AI photos are an optional paid extra.
 ## Requirements
 - Python 3.11 or newer
 - Claude Code
+- `ffmpeg` for the video ads (`brew install ffmpeg`)
 - macOS for the free voiceover, which uses the built-in `say` command with the Romanian
   voice Ioana. It is not needed with ElevenLabs.
 
@@ -52,6 +53,7 @@ images and audio inside.
 | `render_ad` | Combines a photo, headline and logo into a finished ad, sized for each platform |
 | `generate_voiceover` | Reads a text aloud into an audio file |
 | `generate_sound` | Creates instrumental music or a sound effect with ElevenLabs |
+| `render_video` | Turns an ad into a vertical video with camera movement, voice, music and effects |
 | `build_preview` | Turns `campaign.json` into `preview.html` |
 
 `check_brand_rules` matches keywords, so it cannot judge meaning. The qa-reviewer

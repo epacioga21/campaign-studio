@@ -32,7 +32,7 @@ def render_ad(
     """Write output/<slug>/ads/<image_id>.jpg and return its campaign.json entry."""
     # Building the model first validates image_id before it is used in a path.
     ad = Ad(image_id=image_id, platform=platform, headline=headline, template=template)
-    photo = _find_photo(slug, ad.image_id)
+    photo = find_photo(slug, ad.image_id)
     if photo is None:  # Placeholder cards never appear in an ad.
         ad = ad.model_copy(update={"template": "type-only"})
     relative_path = f"ads/{ad.image_id}.jpg"
@@ -45,7 +45,8 @@ def render_ad(
     return ad.model_copy(update={"path": relative_path})
 
 
-def _find_photo(slug: str, image_id: str) -> Path | None:
+def find_photo(slug: str, image_id: str) -> Path | None:
+    """Return the real photo with this image_id, ignoring placeholder cards."""
     for extension in PHOTO_EXTENSIONS:
         path = campaign_file(slug, f"images/{image_id}{extension}")
         if path.is_file():

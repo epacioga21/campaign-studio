@@ -28,6 +28,7 @@ from campaign_studio.models import (
     Sound,
     SoundKind,
     TextPosition,
+    Video,
     Voiceover,
 )
 from campaign_studio.providers.factory import (
@@ -35,7 +36,7 @@ from campaign_studio.providers.factory import (
     sound_provider_from_env,
     voice_provider_from_env,
 )
-from campaign_studio.tools import ad, brand_rules, image, preview, sound, voiceover
+from campaign_studio.tools import ad, brand_rules, image, preview, sound, video, voiceover
 
 logger = logging.getLogger("campaign_studio")
 
@@ -185,6 +186,29 @@ async def generate_sound(
     provider = sound_provider_from_env()
     return await anyio.to_thread.run_sync(
         lambda: sound.generate_sound(slug, sound_id, kind, prompt, duration_seconds, provider)
+    )
+
+
+@mcp.tool()
+async def render_video(
+    slug: Annotated[Slug, Field(description="Campaign folder name, such as 'aurora-blend'")],
+    image_id: Annotated[Slug, Field(description="The ad to turn into a video, such as 'post-1'")],
+    opening_effect: Annotated[
+        Slug | None, Field(description="sound_id of an effect that fits the photo")
+    ] = None,
+    closing_effect: Annotated[
+        Slug | None, Field(description="sound_id of an effect for the end, after the voice")
+    ] = None,
+) -> Video:
+    """Make a vertical video ad for TikTok and Reels. Free: it uses no paid service.
+
+    Save campaign.json first: the video uses its photo, ad headline, voiceover
+    and music. Saves it in output/<slug>/videos/ and returns its entry for
+    campaign.json. Takes up to a minute.
+    """
+    brand = load_brand()
+    return await anyio.to_thread.run_sync(
+        lambda: video.render_video(slug, image_id, brand, opening_effect, closing_effect)
     )
 
 

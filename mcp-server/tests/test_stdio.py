@@ -38,6 +38,7 @@ def test_server_over_stdio(project: Path) -> None:
         "render_ad",
         "generate_voiceover",
         "generate_sound",
+        "render_video",
         "build_preview",
     }
     assert not result.isError

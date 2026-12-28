@@ -129,6 +129,15 @@ class Sound(StrictModel):
     path: RelativePath | None = None
 
 
+class Video(StrictModel):
+    """A finished vertical video ad."""
+
+    image_id: Slug
+    headline: NonEmptyText
+    duration_seconds: float = Field(gt=0)
+    path: RelativePath
+
+
 class Campaign(StrictModel):
     """The full package, stored as output/<slug>/campaign.json."""
 
@@ -140,10 +149,11 @@ class Campaign(StrictModel):
     ads: list[Ad] = Field(default_factory=list)
     voiceover: Voiceover | None = None
     sounds: list[Sound] = Field(default_factory=list)
+    videos: list[Video] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _unique_image_ids(self) -> "Campaign":
-        for entries in (self.images, self.ads):
+        for entries in (self.images, self.ads, self.videos):
             ids = [entry.image_id for entry in entries]
             if len(ids) != len(set(ids)):
                 raise ValueError("image_id values must be unique")
