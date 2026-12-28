@@ -4,6 +4,8 @@ An MCP server and a set of Claude Code subagents that turn a short marketing bri
 into a campaign package: slogans, social posts, finished ads for Instagram, TikTok and
 LinkedIn, a voiceover, vertical video ads and an HTML preview.
 
+![A brief goes in, and five finished ads and a video ad come out](docs/demo.gif)
+
 The brand, Nordlys Coffee, is **fictional**. It is free to run by default;
 AI photos, a natural voice, music and sound effects are optional paid extras.
 
