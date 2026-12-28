@@ -29,10 +29,11 @@ to `.env`, set `IMAGE_PROVIDER=flux` and add a [Black Forest Labs](https://bfl.a
 key. A campaign usually needs 4 to 15 photos at about $0.06 each, and is limited to 20 unless you
 change `MAX_PAID_IMAGES_PER_CAMPAIGN`. Reconnect the server in `/mcp` after editing `.env`.
 
-### Optional: natural voice
+### Optional: natural voice, music and sound effects
 By default, the voiceover uses the free macOS voice. For a natural voice, set
 `VOICE_PROVIDER=elevenlabs` in `.env` and add an [ElevenLabs](https://elevenlabs.io) API
-key. The voice is set by `elevenlabs_voice` in `brand/nordlys.yaml`.
+key. The voice is set by `elevenlabs_voice` in `brand/nordlys.yaml`. This also turns on
+`generate_sound`, which is limited to 10 sounds per campaign.
 
 ## Use
 ```
@@ -50,6 +51,7 @@ images and audio inside.
 | `generate_image` | Creates a placeholder card, or an AI photo with FLUX 3.1 |
 | `render_ad` | Combines a photo, headline and logo into a finished ad, sized for each platform |
 | `generate_voiceover` | Reads a text aloud into an audio file |
+| `generate_sound` | Creates instrumental music or a sound effect with ElevenLabs |
 | `build_preview` | Turns `campaign.json` into `preview.html` |
 
 `check_brand_rules` matches keywords, so it cannot judge meaning. The qa-reviewer

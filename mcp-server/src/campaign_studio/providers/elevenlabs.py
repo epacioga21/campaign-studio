@@ -1,18 +1,20 @@
-"""Paid voice provider: ElevenLabs text to speech.
+"""Paid voice, music and sound effects: ElevenLabs.
 
-API guide: https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+API guide: https://elevenlabs.io/docs/api-reference
 """
 
 import re
 from pathlib import Path
+from typing import Any
 
 import httpx
 
 from campaign_studio.providers.base import ProviderError, RequestRejected
 
-SPEECH_URL = "https://api.elevenlabs.io/v1/text-to-speech"
-MODEL = "eleven_v4"
-OUTPUT_FORMAT = "mp3_44100_128"
+API_URL = "https://api.elevenlabs.io/v1"
+SPEECH_MODEL = "eleven_v4"
+MUSIC_MODEL = "music_v2_5"
+EFFECT_MODEL = "eleven_text_to_sound_v3"
 MAX_CHARACTERS = 1000  # A voiceover is short; this stops a mistake from using many credits.
 _VOICE_ID = re.compile(r"[A-Za-z0-9]{10,40}")
 STATUS_HINTS = {
@@ -24,14 +26,15 @@ STATUS_HINTS = {
 
 
 class ElevenLabsVoiceProvider:
+    """Text to speech."""
+
     file_extension: str = ".mp3"
 
     def __init__(
         self, api_key: str, default_voice: str, client: httpx.Client | None = None
     ) -> None:
         self.default_voice = default_voice
-        self._headers = {"xi-api-key": api_key}
-        self._client = client or httpx.Client(timeout=120)
+        self._audio = _AudioClient(api_key, client)
 
     def synthesize(self, text: str, voice: str, output_path: Path) -> None:
         if not _VOICE_ID.fullmatch(voice):
@@ -40,16 +43,58 @@ class ElevenLabsVoiceProvider:
             raise RequestRejected(
                 f"The text has {len(text)} characters; the maximum is {MAX_CHARACTERS}"
             )
+        self._audio.save(
+            f"text-to-speech/{voice}",
+            {"text": text, "model_id": SPEECH_MODEL},
+            output_path,
+        )
+
+
+class ElevenLabsSoundProvider:
+    """Music and sound effects."""
+
+    file_extension: str = ".mp3"
+
+    def __init__(self, api_key: str, client: httpx.Client | None = None) -> None:
+        self._audio = _AudioClient(api_key, client)
+
+    def compose_music(self, prompt: str, duration_seconds: float, output_path: Path) -> None:
+        self._audio.save(
+            "music",
+            {
+                "prompt": prompt,
+                "music_length_ms": round(duration_seconds * 1000),
+                "model_id": MUSIC_MODEL,
+                "force_instrumental": True,
+            },
+            output_path,
+        )
+
+    def create_effect(self, prompt: str, duration_seconds: float, output_path: Path) -> None:
+        self._audio.save(
+            "sound-generation",
+            {"text": prompt, "duration_seconds": duration_seconds, "model_id": EFFECT_MODEL},
+            output_path,
+        )
+
+
+class _AudioClient:
+    """Sends one request and saves the audio it returns."""
+
+    def __init__(self, api_key: str, client: httpx.Client | None) -> None:
+        self._headers = {"xi-api-key": api_key}
+        self._client = client or httpx.Client(timeout=300)
+
+    def save(self, endpoint: str, body: dict[str, Any], output_path: Path) -> None:
         # Never retried automatically: a repeated request could use credits twice.
         try:
-            response = self._client.post(
-                f"{SPEECH_URL}/{voice}",
-                headers=self._headers,
-                params={"output_format": OUTPUT_FORMAT},
-                json={"text": text, "model_id": MODEL},
-            )
+            response = self._client.post(f"{API_URL}/{endpoint}", headers=self._headers, json=body)
+        except (httpx.ConnectError, httpx.ConnectTimeout) as error:
+            raise RequestRejected(f"Could not connect to ElevenLabs: {error}") from error
         except httpx.HTTPError as error:
             raise ProviderError(f"ElevenLabs request failed: {error}") from error
+        if 400 <= response.status_code < 500:
+            raise RequestRejected(_describe(response))
         if not response.is_success:
             raise ProviderError(_describe(response))
         if not response.headers.get("content-type", "").startswith("audio/"):

@@ -27,4 +27,5 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("IMAGE_PROVIDER", raising=False)
     monkeypatch.delenv("VOICE_PROVIDER", raising=False)
     monkeypatch.delenv("MAX_PAID_IMAGES_PER_CAMPAIGN", raising=False)
+    monkeypatch.delenv("MAX_PAID_SOUNDS_PER_CAMPAIGN", raising=False)
     return tmp_path.resolve()

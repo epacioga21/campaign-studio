@@ -26,6 +26,7 @@ Platform = Literal["instagram", "tiktok", "linkedin"]
 AdTemplate = Literal["full-photo", "split", "type-only"]
 PanelColor = Literal["dark", "light", "accent"]
 TextPosition = Literal["top", "bottom"]
+SoundKind = Literal["music", "effect"]
 PhotoFocus = Literal["center", "top", "bottom", "left", "right"]
 
 
@@ -119,6 +120,15 @@ class Voiceover(StrictModel):
     path: RelativePath | None = None
 
 
+class Sound(StrictModel):
+    """Background music or a sound effect."""
+
+    sound_id: Slug
+    kind: SoundKind
+    prompt: NonEmptyText
+    path: RelativePath | None = None
+
+
 class Campaign(StrictModel):
     """The full package, stored as output/<slug>/campaign.json."""
 
@@ -129,6 +139,7 @@ class Campaign(StrictModel):
     images: list[ImageConcept] = Field(default_factory=list)
     ads: list[Ad] = Field(default_factory=list)
     voiceover: Voiceover | None = None
+    sounds: list[Sound] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _unique_image_ids(self) -> "Campaign":

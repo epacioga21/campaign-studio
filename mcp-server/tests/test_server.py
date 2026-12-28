@@ -19,6 +19,7 @@ def test_registered_tools() -> None:
         "generate_image",
         "render_ad",
         "generate_voiceover",
+        "generate_sound",
         "build_preview",
     }
     assert all(tool.description for tool in tools)

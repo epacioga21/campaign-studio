@@ -50,3 +50,16 @@ class VoiceProvider(Protocol):
     def synthesize(self, text: str, voice: str, output_path: Path) -> None:
         """Speak `text` into `output_path`, or raise ProviderError."""
         ...
+
+
+class SoundProvider(Protocol):
+    file_extension: str
+    """Extension of the files it writes, such as ".mp3"."""
+
+    def compose_music(self, prompt: str, duration_seconds: float, output_path: Path) -> None:
+        """Create instrumental music at `output_path`, or raise ProviderError."""
+        ...
+
+    def create_effect(self, prompt: str, duration_seconds: float, output_path: Path) -> None:
+        """Create a sound effect at `output_path`, or raise ProviderError."""
+        ...

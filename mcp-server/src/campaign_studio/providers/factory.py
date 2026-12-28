@@ -2,8 +2,16 @@
 
 import os
 
-from campaign_studio.providers.base import ImageProvider, ProviderError, VoiceProvider
-from campaign_studio.providers.elevenlabs import ElevenLabsVoiceProvider
+from campaign_studio.providers.base import (
+    ImageProvider,
+    ProviderError,
+    SoundProvider,
+    VoiceProvider,
+)
+from campaign_studio.providers.elevenlabs import (
+    ElevenLabsSoundProvider,
+    ElevenLabsVoiceProvider,
+)
 from campaign_studio.providers.flux import FluxImageProvider
 from campaign_studio.providers.macos_say import SayVoiceProvider
 from campaign_studio.providers.placeholder_svg import PlaceholderSvgProvider
@@ -31,12 +39,24 @@ def voice_provider_from_env(elevenlabs_voice: str | None) -> VoiceProvider:
     if name == "say":
         return SayVoiceProvider()
     if name == "elevenlabs":
-        api_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
-        if not api_key:
-            raise ProviderError(
-                "VOICE_PROVIDER is elevenlabs, but ELEVENLABS_API_KEY is missing from .env"
-            )
+        api_key = _elevenlabs_key()
         if not elevenlabs_voice:
             raise ProviderError("Set elevenlabs_voice in the brand file to a voice ID")
         return ElevenLabsVoiceProvider(api_key, elevenlabs_voice)
     raise ProviderError(f"Unknown VOICE_PROVIDER {name!r}: use say or elevenlabs")
+
+
+def sound_provider_from_env() -> SoundProvider:
+    """Return ElevenLabs if it is turned on; there is no free sound provider."""
+    if os.environ.get("VOICE_PROVIDER", "").strip().lower() != "elevenlabs":
+        raise ProviderError("Music and effects need VOICE_PROVIDER=elevenlabs in .env")
+    return ElevenLabsSoundProvider(_elevenlabs_key())
+
+
+def _elevenlabs_key() -> str:
+    api_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not api_key:
+        raise ProviderError(
+            "VOICE_PROVIDER is elevenlabs, but ELEVENLABS_API_KEY is missing from .env"
+        )
+    return api_key

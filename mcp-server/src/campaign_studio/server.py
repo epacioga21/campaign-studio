@@ -25,11 +25,17 @@ from campaign_studio.models import (
     Platform,
     PreviewResult,
     Slug,
+    Sound,
+    SoundKind,
     TextPosition,
     Voiceover,
 )
-from campaign_studio.providers.factory import image_provider_from_env, voice_provider_from_env
-from campaign_studio.tools import ad, brand_rules, image, preview, voiceover
+from campaign_studio.providers.factory import (
+    image_provider_from_env,
+    sound_provider_from_env,
+    voice_provider_from_env,
+)
+from campaign_studio.tools import ad, brand_rules, image, preview, sound, voiceover
 
 logger = logging.getLogger("campaign_studio")
 
@@ -153,6 +159,32 @@ async def generate_voiceover(
         lambda: voiceover.generate_voiceover(
             slug, text, voice or provider.default_voice, provider
         )
+    )
+
+
+@mcp.tool()
+async def generate_sound(
+    slug: Annotated[Slug, Field(description="Campaign folder name, such as 'aurora-blend'")],
+    sound_id: Annotated[Slug, Field(description="Name without extension, such as 'music'")],
+    kind: Annotated[SoundKind, Field(description="'music' is always instrumental")],
+    prompt: Annotated[
+        NonEmptyText,
+        Field(description="In English: mood, instruments and tempo, or the exact sound"),
+    ],
+    duration_seconds: Annotated[
+        float, Field(description="Music 3 to 60 seconds, effects 0.5 to 15 seconds")
+    ],
+) -> Sound:
+    """Create music or a sound effect for a campaign. Uses paid credits.
+
+    Saves it in output/<slug>/sounds/ and returns the entry to put in the
+    "sounds" list of campaign.json. Reusing a sound_id replaces that sound.
+    Never name real songs or artists in the prompt. Sounds are limited per
+    campaign; do not retry a failed call in a loop.
+    """
+    provider = sound_provider_from_env()
+    return await anyio.to_thread.run_sync(
+        lambda: sound.generate_sound(slug, sound_id, kind, prompt, duration_seconds, provider)
     )
 
 

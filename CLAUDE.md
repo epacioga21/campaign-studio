@@ -10,7 +10,8 @@ The brand is FICTIONAL (Nordlys Coffee). Never use real brands or characters.
 - Providers are Protocols. The defaults are free: a placeholder SVG image provider
   and the macOS `say` command for voice.
 - Paid APIs are opt-in through `.env`: FLUX 3.1 Image for photos, with a limit on
-  images per campaign, and ElevenLabs for voice. Tests must never call a paid API.
+  images per campaign, and ElevenLabs for voice, music and sound effects, with a limit
+  on sounds per campaign. Tests must never call a paid API.
 
 ## Commands
 - Setup: `cd mcp-server && python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"`

@@ -6,7 +6,7 @@ from pathlib import Path
 from campaign_studio.config import campaign_file
 from campaign_studio.models import AspectRatio, ImageConcept
 from campaign_studio.providers.base import ImageProvider, RequestRejected
-from campaign_studio.usage import release_paid_image, reserve_paid_image
+from campaign_studio.usage import PAID_IMAGES, release, reserve
 
 IMAGES_FOLDER = "images"
 
@@ -27,12 +27,12 @@ def generate_image(
     output_path = campaign_file(slug, relative_path)
 
     if provider.is_paid:
-        reserve_paid_image(slug)
+        reserve(slug, PAID_IMAGES)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         provider.generate(concept.prompt, colors, output_path, aspect_ratio, references)
     except RequestRejected:
         if provider.is_paid:
-            release_paid_image(slug)
+            release(slug, PAID_IMAGES)
         raise
     return concept.model_copy(update={"path": relative_path})
