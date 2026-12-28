@@ -1,0 +1,25 @@
+"""Tests for the server skeleton."""
+
+import asyncio
+import logging
+
+import pytest
+
+from campaign_studio.server import configure_logging, mcp
+
+
+def test_server_name() -> None:
+    assert mcp.name == "campaign-studio"
+
+
+def test_no_tools_registered_yet() -> None:
+    tools = asyncio.run(mcp.list_tools())
+    assert tools == []
+
+
+def test_logging_goes_to_stderr_not_stdout(capsys: pytest.CaptureFixture[str]) -> None:
+    configure_logging()
+    logging.getLogger("campaign_studio").info("hello")
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "hello" in captured.err

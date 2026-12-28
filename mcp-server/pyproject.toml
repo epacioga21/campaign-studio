@@ -3,7 +3,7 @@ name = "campaign-studio"
 version = "0.1.0"
 description = "MCP server for the Campaign Studio demo (fictional brand)"
 requires-python = ">=3.11"
-dependencies = ["mcp", "pydantic>=2", "pyyaml"]
+dependencies = ["mcp>=1.30,<2", "pydantic>=2", "pyyaml"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
