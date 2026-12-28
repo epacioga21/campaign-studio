@@ -10,8 +10,8 @@ AI photos are an optional paid extra.
 ## Requirements
 - Python 3.11 or newer
 - Claude Code
-- macOS for the voiceover, which uses the built-in `say` command. The default voice
-  is Ioana (Romanian).
+- macOS for the free voiceover, which uses the built-in `say` command with the Romanian
+  voice Ioana. It is not needed with ElevenLabs.
 
 ## Setup
 ```
@@ -29,6 +29,11 @@ to `.env`, set `IMAGE_PROVIDER=flux` and add a [Black Forest Labs](https://bfl.a
 key. A campaign usually needs 4 to 15 photos at about $0.06 each, and is limited to 20 unless you
 change `MAX_PAID_IMAGES_PER_CAMPAIGN`. Reconnect the server in `/mcp` after editing `.env`.
 
+### Optional: natural voice
+By default, the voiceover uses the free macOS voice. For a natural voice, set
+`VOICE_PROVIDER=elevenlabs` in `.env` and add an [ElevenLabs](https://elevenlabs.io) API
+key. The voice is set by `elevenlabs_voice` in `brand/nordlys.yaml`.
+
 ## Use
 ```
 /campaign briefs/example-brief.md
@@ -44,7 +49,7 @@ images and audio inside.
 | `check_brand_rules` | Checks a slogan or post against `brand/nordlys.yaml`, in Romanian and English |
 | `generate_image` | Creates a placeholder card, or an AI photo with FLUX 3.1 |
 | `render_ad` | Combines a photo, headline and logo into a finished ad, sized for each platform |
-| `generate_voiceover` | Reads a text aloud into an `.m4a` file |
+| `generate_voiceover` | Reads a text aloud into an audio file |
 | `build_preview` | Turns `campaign.json` into `preview.html` |
 
 `check_brand_rules` matches keywords, so it cannot judge meaning. The qa-reviewer

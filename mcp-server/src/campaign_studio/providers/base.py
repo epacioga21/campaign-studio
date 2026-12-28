@@ -44,7 +44,9 @@ class ImageProvider(Protocol):
 class VoiceProvider(Protocol):
     file_extension: str
     """Extension of the files it writes, such as ".m4a"."""
+    default_voice: str
+    """The voice used when none is requested."""
 
-    def synthesize(self, text: str, voice: str | None, output_path: Path) -> None:
+    def synthesize(self, text: str, voice: str, output_path: Path) -> None:
         """Speak `text` into `output_path`, or raise ProviderError."""
         ...

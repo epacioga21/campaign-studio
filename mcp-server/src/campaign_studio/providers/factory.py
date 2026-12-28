@@ -1,9 +1,11 @@
-"""Chooses the image provider from the environment (see .env.example)."""
+"""Chooses the image and voice providers from the environment (see .env.example)."""
 
 import os
 
-from campaign_studio.providers.base import ImageProvider, ProviderError
+from campaign_studio.providers.base import ImageProvider, ProviderError, VoiceProvider
+from campaign_studio.providers.elevenlabs import ElevenLabsVoiceProvider
 from campaign_studio.providers.flux import FluxImageProvider
+from campaign_studio.providers.macos_say import SayVoiceProvider
 from campaign_studio.providers.placeholder_svg import PlaceholderSvgProvider
 
 
@@ -18,3 +20,23 @@ def image_provider_from_env() -> ImageProvider:
             raise ProviderError("IMAGE_PROVIDER is flux, but BFL_API_KEY is missing from .env")
         return FluxImageProvider(api_key)
     raise ProviderError(f"Unknown IMAGE_PROVIDER {name!r}: use placeholder or flux")
+
+
+def voice_provider_from_env(elevenlabs_voice: str | None) -> VoiceProvider:
+    """Return the provider named in VOICE_PROVIDER; the free one by default.
+
+    `elevenlabs_voice` is the brand's voice ID, from the brand file.
+    """
+    name = os.environ.get("VOICE_PROVIDER", "").strip().lower() or "say"
+    if name == "say":
+        return SayVoiceProvider()
+    if name == "elevenlabs":
+        api_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+        if not api_key:
+            raise ProviderError(
+                "VOICE_PROVIDER is elevenlabs, but ELEVENLABS_API_KEY is missing from .env"
+            )
+        if not elevenlabs_voice:
+            raise ProviderError("Set elevenlabs_voice in the brand file to a voice ID")
+        return ElevenLabsVoiceProvider(api_key, elevenlabs_voice)
+    raise ProviderError(f"Unknown VOICE_PROVIDER {name!r}: use say or elevenlabs")

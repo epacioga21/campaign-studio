@@ -84,7 +84,7 @@ def fake_say(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 
 def test_say_sends_text_through_stdin(fake_say: list[dict[str, Any]], tmp_path: Path) -> None:
-    SayVoiceProvider().synthesize("-v tricky text", None, tmp_path / "a.m4a")
+    SayVoiceProvider().synthesize("-v tricky text", "Ioana", tmp_path / "a.m4a")
     assert fake_say[-1]["input"] == "-v tricky text"
     assert "-v tricky text" not in fake_say[-1]["command"]
 
@@ -109,7 +109,7 @@ def test_say_rejects_unknown_voices(
 def test_say_missing_gives_clear_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(shutil, "which", lambda name: None)
     with pytest.raises(ProviderError, match="needs macOS"):
-        SayVoiceProvider().synthesize("Salut", None, tmp_path / "a.m4a")
+        SayVoiceProvider().synthesize("Salut", "Ioana", tmp_path / "a.m4a")
 
 
 def test_say_failure_is_reported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -119,7 +119,7 @@ def test_say_failure_is_reported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(subprocess, "run", run)
     with pytest.raises(ProviderError, match="disk full"):
-        SayVoiceProvider().synthesize("Salut", None, tmp_path / "a.m4a")
+        SayVoiceProvider().synthesize("Salut", "Ioana", tmp_path / "a.m4a")
 
 
 # --- voice (real `say`) ---
@@ -128,5 +128,5 @@ def test_say_failure_is_reported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 @pytest.mark.skipif(shutil.which("say") is None, reason="needs macOS")
 def test_real_say_writes_m4a(tmp_path: Path) -> None:
     path = tmp_path / "a.m4a"
-    SayVoiceProvider().synthesize("Hello", None, path)
+    SayVoiceProvider().synthesize("Hello", "Samantha", path)
     assert path.read_bytes()[4:8] == b"ftyp"

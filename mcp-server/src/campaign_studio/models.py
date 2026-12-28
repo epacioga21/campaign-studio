@@ -54,6 +54,7 @@ class Brand(StrictModel):
     logo_dark: RelativePath | None = None
     product: RelativePath | None = None
     fonts: BrandFonts | None = None
+    elevenlabs_voice: NonEmptyText | None = None
     max_slogan_words: int | None = Field(default=None, gt=0)
     rules: list[NonEmptyText] = Field(default_factory=list)
 

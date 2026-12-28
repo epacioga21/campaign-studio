@@ -14,15 +14,14 @@ _VOICE_LINE = re.compile(r"^(?P<name>.+?)\s+[a-z]{2,3}_\w+\s+#")
 
 class SayVoiceProvider:
     file_extension: str = ".m4a"
+    default_voice: str = "Ioana"  # Romanian, like the briefs
 
-    def synthesize(self, text: str, voice: str | None, output_path: Path) -> None:
+    def synthesize(self, text: str, voice: str, output_path: Path) -> None:
         if shutil.which("say") is None:
             raise ProviderError("The 'say' command was not found; this provider needs macOS")
 
-        command = ["say", "-o", str(output_path), "--file-format=m4af", "--data-format=aac"]
-        if voice is not None:
-            self._require_voice(voice)
-            command += ["-v", voice]
+        self._require_voice(voice)
+        command = ["say", "-v", voice, "-o", str(output_path), "--file-format=m4af", "--data-format=aac"]
         # "-f -" reads the text from stdin, so it can never be taken for an option.
         self._run([*command, "-f", "-"], text)
 

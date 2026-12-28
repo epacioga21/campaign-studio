@@ -28,18 +28,12 @@ from campaign_studio.models import (
     TextPosition,
     Voiceover,
 )
-from campaign_studio.providers.base import VoiceProvider
-from campaign_studio.providers.factory import image_provider_from_env
-from campaign_studio.providers.macos_say import SayVoiceProvider
+from campaign_studio.providers.factory import image_provider_from_env, voice_provider_from_env
 from campaign_studio.tools import ad, brand_rules, image, preview, voiceover
 
 logger = logging.getLogger("campaign_studio")
 
 mcp = FastMCP("campaign-studio")
-
-# Swap this line to use another voice service. Images are chosen in .env.
-voice_provider: VoiceProvider = SayVoiceProvider()
-DEFAULT_VOICE = "Ioana"  # Romanian, like the briefs
 
 
 @mcp.tool()
@@ -141,20 +135,25 @@ def render_ad(
 
 
 @mcp.tool()
-def generate_voiceover(
+async def generate_voiceover(
     slug: Annotated[Slug, Field(description="Campaign folder name, such as 'aurora-blend'")],
     text: Annotated[NonEmptyText, Field(description="The words to speak")],
     voice: Annotated[
-        NonEmptyText,
-        Field(description="Installed voice that speaks the language of the text"),
-    ] = DEFAULT_VOICE,
+        NonEmptyText | None,
+        Field(description="Leave out to use the brand's voice, which speaks Romanian"),
+    ] = None,
 ) -> Voiceover:
-    """Create the campaign voiceover. The default voice is Romanian.
+    """Create the campaign voiceover. This may use paid credits, depending on .env.
 
     Saves it in output/<slug>/ and returns the "voiceover" entry for
     campaign.json. Each campaign has one voiceover; a new one replaces it.
     """
-    return voiceover.generate_voiceover(slug, text, voice, voice_provider)
+    provider = voice_provider_from_env(load_brand().elevenlabs_voice)
+    return await anyio.to_thread.run_sync(
+        lambda: voiceover.generate_voiceover(
+            slug, text, voice or provider.default_voice, provider
+        )
+    )
 
 
 @mcp.tool()

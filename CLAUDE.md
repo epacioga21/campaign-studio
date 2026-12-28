@@ -9,8 +9,8 @@ The brand is FICTIONAL (Nordlys Coffee). Never use real brands or characters.
   pytest. Stdio transport.
 - Providers are Protocols. The defaults are free: a placeholder SVG image provider
   and the macOS `say` command for voice.
-- Paid APIs are opt-in through `.env`. The only one is FLUX 3.1 Image, with a limit
-  on images per campaign. Tests must never call a paid API.
+- Paid APIs are opt-in through `.env`: FLUX 3.1 Image for photos, with a limit on
+  images per campaign, and ElevenLabs for voice. Tests must never call a paid API.
 
 ## Commands
 - Setup: `cd mcp-server && python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"`

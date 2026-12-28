@@ -24,6 +24,7 @@ product: product.jpg   # AI photo of the bag and cup, sent to FLUX so every ad m
 fonts:
   headline: fonts/Fraunces.ttf
   body: fonts/Figtree.ttf
+elevenlabs_voice: urzoE6aZYmSRdFQ6215h   # Ana Maria, Romanian, friendly and optimistic
 rules:
   - max_slogan_words: 7
   - no health claims
