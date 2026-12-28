@@ -38,6 +38,15 @@ def campaign_dir(slug: str) -> Path:
     return folder
 
 
+def campaign_file(slug: str, relative_path: str) -> Path:
+    """Return a file path in output/<slug>, refusing links that lead outside it."""
+    folder = campaign_dir(slug)
+    path = folder / relative_path
+    if not path.resolve().is_relative_to(folder):
+        raise ValueError(f"Path {relative_path!r} is outside the campaign folder")
+    return path
+
+
 def load_brand() -> Brand:
     """Read and validate the brand file."""
     text = (project_root() / BRAND_FILE).read_text(encoding="utf-8")
