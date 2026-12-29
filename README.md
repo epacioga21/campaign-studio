@@ -58,6 +58,11 @@ the images, audio and videos inside. Videos need real photos, so the free placeh
 give a campaign without them.
 
 ## Use your own brand
+These ads are for a second fictional brand, Fernwick Soap. Only the brand folder and the
+brief are different; the code and the agents are the same.
+
+![Four ads for a soap bar, in green and terracotta, with English headlines](docs/soap-example.jpg)
+
 In Claude Code, run:
 ```
 /new-brand
@@ -115,4 +120,4 @@ cd mcp-server && pytest
 
 ## License
 The code is under the [MIT License](LICENSE). The fonts in `brand/fonts/` keep their own
-SIL Open Font License. The product photo and the ads in the demo were made with AI.
+SIL Open Font License. The product photos and the ads shown here were made with AI.
