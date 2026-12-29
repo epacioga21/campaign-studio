@@ -7,23 +7,30 @@ LinkedIn, a voiceover, vertical video ads and an HTML preview.
 ![A brief goes in, and five finished ads and a video ad come out](docs/demo.gif)
 
 The brand, Nordlys Coffee, is **fictional**. It is free to run by default;
-AI photos, a natural voice, music and sound effects are optional paid extras.
+AI photos, a natural voice, music and sound effects are optional paid extras, and need
+your own API keys: you pay the providers for what you use.
+
+The full `/campaign` workflow needs Claude Code. Other agents that support MCP can use
+the tools, but not the subagents; this has not been tested yet. The campaign texts are in
+Romanian, like the example briefs, because the copywriter writes in the language of the brief.
 
 ## Requirements
+- macOS. Other systems have not been tested.
 - Python 3.11 or newer
 - Claude Code
 - `ffmpeg` for the video ads (`brew install ffmpeg`)
-- macOS for the free voiceover, which uses the built-in `say` command with the Romanian
-  voice Ioana. It is not needed with ElevenLabs.
+- For the free voiceover, the macOS voice Ioana (Romanian). It is not needed with
+  ElevenLabs.
 
 ## Setup
 ```
-cd mcp-server
+git clone https://github.com/epacioga21/campaign-studio.git
+cd campaign-studio/mcp-server
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 ```
-Then start Claude Code in the project folder and approve the `campaign-studio`
+Then start Claude Code in the `campaign-studio` folder and approve the `campaign-studio`
 server when asked. `/mcp` shows whether it is connected.
 
 ### Optional: AI photos
@@ -81,3 +88,7 @@ images, ads, audio and videos are not included.
 ```
 cd mcp-server && pytest
 ```
+
+## License
+The code is under the [MIT License](LICENSE). The fonts in `brand/fonts/` keep their own
+SIL Open Font License. The product photo and the ads in the demo were made with AI.
