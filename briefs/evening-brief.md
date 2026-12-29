@@ -11,4 +11,4 @@
   - fără promisiuni de sănătate: nimic despre somn, relaxare garantată, stres sau digestie;
   - "decofeinizată" este doar o caracteristică a produsului, nu un beneficiu pentru sănătate;
   - campania amintește ritualul de dimineață, ca pereche a celui de seară;
-  - respectă brand/nordlys.yaml.
+  - respectă brand/brand.yaml.

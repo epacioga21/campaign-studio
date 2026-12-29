@@ -9,7 +9,7 @@ import pytest
 from mcp.server.fastmcp.exceptions import ToolError
 from PIL import Image, ImageChops
 
-from campaign_studio import server
+from campaign_studio import check_brand, server
 from campaign_studio.ad_layouts import CANVASES, AdRenderer, LayoutError
 from campaign_studio.config import load_brand
 from campaign_studio.models import AdTemplate, PanelColor, Platform
@@ -136,3 +136,47 @@ def test_tool_call_through_mcp(studio: Path) -> None:
     assert (studio / "output" / "aurora" / "ads" / "post-1.jpg").is_file()
     with pytest.raises(ToolError):
         asyncio.run(server.mcp.call_tool("render_ad", {**arguments, "slug": "../evil"}))
+
+
+# --- other brands ---
+
+
+def test_brand_without_sun_gets_plain_designs(studio: Path) -> None:
+    brand = load_brand()
+    plain = brand.model_copy(update={"motif": "none"})
+    accent = (242, 181, 68)
+    for motif_brand, expected in ((brand, True), (plain, False)):
+        path = studio / "ad.png.jpg"
+        AdRenderer(motif_brand).render(path, "tiktok", "type-only", "Hello")
+        with Image.open(path) as image:
+            lower_half = image.crop((0, 1100, 1080, 1650))
+            assert has_color(lower_half, accent) is expected
+
+
+def test_text_on_the_accent_color_is_readable(studio: Path) -> None:
+    brand = load_brand().model_copy(update={"colors": ["#101010", "#402060", "#FFFFFF"]})
+    path = studio / "ad.jpg"
+    AdRenderer(brand).render(path, "linkedin", "type-only", "Hello", color="accent")
+    with Image.open(path) as image:
+        assert has_color(image.crop((60, 56, 500, 300)), (255, 255, 255))
+
+
+@pytest.mark.parametrize("colors", [["#FFFFFF", "#F2B544", "#000000"], ["#777777", "#F2B544", "#888888"]])
+def test_unreadable_brand_colors_are_rejected(studio: Path, colors: list[str]) -> None:
+    with pytest.raises(LayoutError, match="brand color"):
+        AdRenderer(load_brand().model_copy(update={"colors": colors}))
+
+
+def test_check_brand_draws_samples(studio: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    brand = load_brand()
+    assert check_brand.missing_settings(brand) == []
+    paths = check_brand.draw_samples(brand, "Bună dimineața")
+    assert len(paths) == 4 and all(path.is_file() for path in paths)
+    bare = brand.model_copy(update={"product": None, "photo_style": None})
+    assert len(check_brand.missing_settings(bare)) == 2
+    assert len(check_brand.draw_samples(bare, "Hello")) == 1
+
+
+def test_check_brand_explains_a_broken_brand(project: Path) -> None:
+    with pytest.raises(SystemExit, match="logo_light"):
+        check_brand.main()

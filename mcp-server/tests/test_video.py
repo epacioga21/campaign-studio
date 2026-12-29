@@ -12,8 +12,9 @@ import pytest
 from PIL import Image, ImageFont
 
 from campaign_studio import server, video
-from campaign_studio.ad_layouts import _wrap_sentences
+from campaign_studio.ad_layouts import AdRenderer, _wrap_sentences
 from campaign_studio.config import load_brand
+from campaign_studio.models import SunMotion
 from campaign_studio.tools.video import render_video
 
 REAL_BRAND = Path(__file__).resolve().parents[2] / "brand"
@@ -124,3 +125,19 @@ def test_sentences_start_on_a_new_line() -> None:
     font = ImageFont.truetype(str(REAL_BRAND / "fonts" / "Figtree.ttf"), 40)
     lines = _wrap_sentences(font, "Liniște. Se face cafeaua.", 400)
     assert lines == ["Liniște.", "Se face cafeaua."]
+
+
+def test_sun_rises_sets_or_is_left_out(campaign: Path) -> None:
+    def sun_height(motion: SunMotion, motif: str, time: float) -> int:
+        brand = load_brand().model_copy(update={"motif": motif})
+        canvas = video.CANVAS
+        photo = Image.new("RGB", (canvas.width, canvas.height), (20, 20, 20))
+        layers = AdRenderer(brand).video_layers(canvas, [photo], "Hello", "Hello", "Test")
+        card = video._end_card(layers, time, motion)
+        column = card.crop((540, 800, 541, 1750)).tobytes()
+        return sum(column[i] > 200 and column[i + 2] < 100 for i in range(0, len(column), 3))
+
+    start, end = video.CARD_START + 0.15, video.CARD_START + 5
+    assert sun_height("rising", "sun", start) < sun_height("rising", "sun", end)
+    assert sun_height("setting", "sun", start) > sun_height("setting", "sun", end) > 0
+    assert sun_height("rising", "none", end) == 0

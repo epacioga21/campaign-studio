@@ -21,7 +21,7 @@ rules:
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A temporary project folder, so tests never touch the real output/."""
     (tmp_path / "brand").mkdir()
-    (tmp_path / "brand" / "nordlys.yaml").write_text(BRAND_YAML, encoding="utf-8")
+    (tmp_path / "brand" / "brand.yaml").write_text(BRAND_YAML, encoding="utf-8")
     (tmp_path / "output").mkdir()
     monkeypatch.setenv(ROOT_ENV_VAR, str(tmp_path))
     monkeypatch.delenv("IMAGE_PROVIDER", raising=False)

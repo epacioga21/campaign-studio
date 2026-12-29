@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from campaign_studio.models import Brand
 from campaign_studio.providers.base import ProviderError, RequestRejected
 from campaign_studio.providers.elevenlabs import ElevenLabsVoiceProvider
 from campaign_studio.providers.factory import voice_provider_from_env
@@ -62,18 +63,26 @@ def test_errors_are_explained(tmp_path: Path, response: httpx.Response, message:
     assert not (tmp_path / "a.mp3").exists()
 
 
+def brand(**voices: str) -> Brand:
+    return Brand.model_validate({"name": "Test", "tone": "warm", "colors": ["#000000"], **voices})
+
+
 def test_default_voice_provider_is_free(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("VOICE_PROVIDER", raising=False)
     monkeypatch.setenv("ELEVENLABS_API_KEY", "secret-key")
-    assert isinstance(voice_provider_from_env(VOICE), SayVoiceProvider)
+    found = voice_provider_from_env(brand(say_voice="Daniel", elevenlabs_voice=VOICE))
+    assert isinstance(found, SayVoiceProvider)
+    assert found.default_voice == "Daniel"
+    with pytest.raises(ProviderError, match="say_voice"):
+        voice_provider_from_env(brand())
 
 
 def test_elevenlabs_needs_key_and_voice(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("VOICE_PROVIDER", "elevenlabs")
     monkeypatch.setenv("ELEVENLABS_API_KEY", "")
     with pytest.raises(ProviderError, match="ELEVENLABS_API_KEY is missing"):
-        voice_provider_from_env(VOICE)
+        voice_provider_from_env(brand(elevenlabs_voice=VOICE))
     monkeypatch.setenv("ELEVENLABS_API_KEY", "secret-key")
     with pytest.raises(ProviderError, match="elevenlabs_voice"):
-        voice_provider_from_env(None)
-    assert voice_provider_from_env(VOICE).default_voice == VOICE
+        voice_provider_from_env(brand())
+    assert voice_provider_from_env(brand(elevenlabs_voice=VOICE)).default_voice == VOICE

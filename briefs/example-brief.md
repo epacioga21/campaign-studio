@@ -5,4 +5,4 @@
 - Obiectiv: notorietate pe social media în primele 4 săptămâni.
 - Ton: cald, calm, ușor jucăuș.
 - Canale: Instagram, TikTok, LinkedIn.
-- Constrângeri: fără promisiuni de sănătate; respectă brand/nordlys.yaml.
+- Constrângeri: fără promisiuni de sănătate; respectă brand/brand.yaml.

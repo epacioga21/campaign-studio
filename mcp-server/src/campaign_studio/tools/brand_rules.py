@@ -14,14 +14,6 @@ from campaign_studio.models import Brand, BrandCheckResult, Violation
 TextKind = Literal["slogan", "post"]
 
 # Same format as banned_words in the brand file: a final * matches any ending.
-ENERGY_TERMS = (
-    "energy boost",
-    "boost of energy",
-    "boost de energie",
-    "doză de energie",
-    "plus de energie",
-    "explozie de energie",
-)
 HEALTH_TERMS = (
     "health*",
     "good for you",
@@ -37,8 +29,6 @@ HEALTH_TERMS = (
     "antioxidanț*",
     "energizant*",
 )
-# Searched anywhere in the text, so "#RitualDeDimineață" counts too.
-MORNING_STEMS = ("morning", "diminea", "diminet", "matinal")
 
 
 def check_brand_rules(text: str, kind: TextKind, brand: Brand) -> BrandCheckResult:
@@ -53,15 +43,6 @@ def check_brand_rules(text: str, kind: TextKind, brand: Brand) -> BrandCheckResu
             Violation(rule="banned_words", severity="error", message=f"Banned word: {term}")
         )
 
-    for term in _find_terms(normalized, ENERGY_TERMS):
-        violations.append(
-            Violation(
-                rule="no_energy_boost",
-                severity="error",
-                message=f"Energy claim: {term}. Mention the morning ritual instead",
-            )
-        )
-
     if kind == "slogan" and brand.max_slogan_words is not None:
         count = _count_words(text)
         if count > brand.max_slogan_words:
@@ -73,21 +54,24 @@ def check_brand_rules(text: str, kind: TextKind, brand: Brand) -> BrandCheckResu
                 )
             )
 
-    for term in _find_terms(normalized, HEALTH_TERMS):
-        violations.append(
-            Violation(
-                rule="no_health_claims",
-                severity="warning",
-                message=f"Possible health claim: {term}",
+    if brand.check_health_claims:
+        for term in _find_terms(normalized, HEALTH_TERMS):
+            violations.append(
+                Violation(
+                    rule="no_health_claims",
+                    severity="warning",
+                    message=f"Possible health claim: {term}",
+                )
             )
-        )
 
-    if kind == "post" and not any(stem in normalized for stem in MORNING_STEMS):
+    mention = brand.required_mention
+    # Searched anywhere in the text, so "#RitualDeDimineață" counts too.
+    if kind == "post" and mention and not any(_normalize(w) in normalized for w in mention.words):
         violations.append(
             Violation(
-                rule="morning_ritual",
+                rule="required_mention",
                 severity="warning",
-                message="The post does not seem to mention the morning ritual",
+                message=f"The post does not seem to mention {mention.topic}",
             )
         )
 

@@ -8,6 +8,7 @@ import base64
 from html import escape
 from pathlib import Path
 
+from campaign_studio.ad_layouts import contrast_ratio
 from campaign_studio.config import brand_file, campaign_file
 from campaign_studio.models import (
     Ad,
@@ -116,9 +117,11 @@ def _render_page(campaign: Campaign, brand: Brand, warnings: list[str]) -> str:
     ink = brand.colors[0]
     accent = brand.colors[1] if len(brand.colors) > 1 else "#FFFFFF"
     paper = brand.colors[2] if len(brand.colors) > 2 else "#FFFFFF"
+    if contrast_ratio(accent, ink) < 3:
+        accent = paper  # The large slogan would be hard to read.
     newline = "\n"
     return f"""<!DOCTYPE html>
-<html lang="ro">
+<html lang="{brand.language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

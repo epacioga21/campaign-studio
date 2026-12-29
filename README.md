@@ -6,13 +6,14 @@ LinkedIn, a voiceover, vertical video ads and an HTML preview.
 
 ![A brief goes in, and five finished ads and a video ad come out](docs/demo.gif)
 
-The brand, Nordlys Coffee, is **fictional**. It is free to run by default;
+The included brand, Nordlys Coffee, is **fictional**; you can
+[replace it with your own](#use-your-own-brand). It is free to run by default;
 AI photos, a natural voice, music and sound effects are optional paid extras, and need
 your own API keys: you pay the providers for what you use.
 
 The full `/campaign` workflow needs Claude Code. Other agents that support MCP can use
 the tools, but not the subagents; this has not been tested yet. The campaign texts are in
-Romanian, like the example briefs, because the copywriter writes in the language of the brief.
+Romanian here because the copywriter writes in the language of the brief.
 
 ## Requirements
 - macOS. Other systems have not been tested.
@@ -42,7 +43,7 @@ change `MAX_PAID_IMAGES_PER_CAMPAIGN`. Reconnect the server in `/mcp` after edit
 ### Optional: natural voice, music and sound effects
 By default, the voiceover uses the free macOS voice. For a natural voice, set
 `VOICE_PROVIDER=elevenlabs` in `.env` and add an [ElevenLabs](https://elevenlabs.io) API
-key. The voice is set by `elevenlabs_voice` in `brand/nordlys.yaml`. This also turns on
+key. The voice is set by `elevenlabs_voice` in `brand/brand.yaml`. This also turns on
 `generate_sound`, which is limited to 10 sounds per campaign.
 
 ## Use
@@ -56,10 +57,33 @@ and the videos in `videos/`. `preview.html` shows the whole campaign in a single
 the images, audio and videos inside. Videos need real photos, so the free placeholder cards
 give a campaign without them.
 
+## Use your own brand
+In Claude Code, run:
+```
+/new-brand
+```
+It asks about your brand, puts your files in `brand/`, and draws sample ads for you to
+check. It asks before replacing the current brand. To do it by hand, edit
+`brand/brand.yaml` and check it with:
+```
+cd mcp-server && .venv/bin/python -m campaign_studio.check_brand "A headline in your language"
+```
+You need:
+- **three colors**, in this order: dark, accent, light. Text uses the dark and light ones;
+- **your logo as two PNG files** with a transparent background: one for dark backgrounds
+  and one for light backgrounds;
+- **two fonts** (TTF or OTF) that include all letters of your language and allow this use.
+  The two included fonts are free to use;
+- **a product photo** (JPG or PNG), so the AI photos show your real product. Optional;
+- **a voice**: a macOS voice (`say -v '?'` lists them) or an ElevenLabs voice ID.
+
+Only use logos, photos and fonts that you have the right to use. With FLUX turned on, the
+product photo is sent to Black Forest Labs with each photo request.
+
 ## Tools
 | Tool | What it does |
 |---|---|
-| `check_brand_rules` | Checks a slogan or post against `brand/nordlys.yaml`, in Romanian and English |
+| `check_brand_rules` | Checks a slogan or post against `brand/brand.yaml` |
 | `generate_image` | Creates a placeholder card, or an AI photo with FLUX 3.1 |
 | `render_ad` | Combines a photo, headline and logo into a finished ad, sized for each platform |
 | `generate_voiceover` | Reads a text aloud into an audio file |
@@ -68,15 +92,15 @@ give a campaign without them.
 | `build_preview` | Turns `campaign.json` into `preview.html` |
 
 `check_brand_rules` matches keywords, so it cannot judge meaning. The qa-reviewer
-covers the rest.
+covers the rest. The health-claim words are in Romanian and English only.
 
 [examples/campaign.json](examples/campaign.json) shows the campaign format. Its
 images, ads, audio and videos are not included.
 
 ## Project layout
-- `brand/`: the brand file, with its rules, colors and banned words
+- `brand/`: the brand file, with its rules, colors and banned words, plus logo and fonts
 - `briefs/`: input briefs
-- `.claude/`: the subagents and the `/campaign` command
+- `.claude/`: the subagents and the `/campaign` and `/new-brand` commands
 - `mcp-server/src/campaign_studio/server.py`: registers the tools
 - `mcp-server/src/campaign_studio/tools/`: the logic of each tool
 - `mcp-server/src/campaign_studio/ad_layouts.py`: the three ad designs

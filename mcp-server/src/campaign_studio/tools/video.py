@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from campaign_studio.config import campaign_file
-from campaign_studio.models import Brand, Campaign, Video
+from campaign_studio.models import Brand, Campaign, SunMotion, Video
 from campaign_studio.tools.ad import find_photo
 from campaign_studio.video import Soundtrack, make_video
 
@@ -14,6 +14,7 @@ def render_video(
     brand: Brand,
     opening_effect: str | None = None,
     closing_effect: str | None = None,
+    sun: SunMotion = "rising",
 ) -> Video:
     """Write output/<slug>/videos/<image_id>.mp4 and return its campaign.json entry."""
     source = campaign_file(slug, "campaign.json")
@@ -41,7 +42,7 @@ def render_video(
     output_path = campaign_file(slug, relative_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     duration = make_video(
-        photo, ad.headline, slogan, campaign.title, brand, soundtrack, output_path
+        photo, ad.headline, slogan, campaign.title, brand, soundtrack, output_path, sun
     )
     return Video(
         image_id=image_id, headline=ad.headline, duration_seconds=duration, path=relative_path

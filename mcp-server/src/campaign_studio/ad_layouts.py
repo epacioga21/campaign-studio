@@ -69,7 +69,7 @@ class VideoLayers:
     footer: Layer
     lines: list[Layer]
     end_card: Image.Image
-    sun: Image.Image
+    sun: Image.Image | None  # None if the brand has no sun
     sun_x: int
     horizon: int
 
@@ -87,6 +87,11 @@ class AdRenderer:
         self._logo_light = Image.open(brand_file(brand.logo_light)).convert("RGBA")
         self._logo_dark = Image.open(brand_file(brand.logo_dark)).convert("RGBA")
         self._ink, self._accent, self._paper = (_rgb(color) for color in brand.colors[:3])
+        if _luminance(self._ink) > _luminance(self._paper):
+            raise LayoutError("The first brand color must be the dark one, the third the light one")
+        if _contrast(_luminance(self._ink), _luminance(self._paper)) < MIN_CONTRAST:
+            raise LayoutError("The dark and light brand colors are too similar to read text")
+        self._has_sun = brand.motif == "sun"
 
     def render(
         self,
@@ -166,8 +171,8 @@ class AdRenderer:
             shade=shade,
             footer=Layer(footer_picture, canvas.left, logo_y),
             lines=line_layers,
-            end_card=self._type_only(canvas, slogan, footer, "dark", with_sun=False),
-            sun=sun.crop((0, 0, radius * 2, radius)),
+            end_card=self._type_only(canvas, slogan, footer, "dark", draw_sun=False),
+            sun=sun.crop((0, 0, radius * 2, radius)) if self._has_sun else None,
             sun_x=center_x - radius,
             horizon=horizon,
         )
@@ -256,7 +261,7 @@ class AdRenderer:
         headline: str,
         footer: str | None,
         color: PanelColor,
-        with_sun: bool = True,
+        draw_sun: bool = True,
     ) -> Image.Image:
         background, text_color = self._panel(color)
         image = Image.new("RGB", (canvas.width, canvas.height), background)
@@ -266,7 +271,7 @@ class AdRenderer:
         # A large sun rises from the bottom edge, like the one in the logo.
         sun = self._paper if color == "accent" else self._accent
         radius, center_x, center_y = self._sun(canvas)
-        if with_sun:
+        if self._has_sun and draw_sun:
             _paste_circle(image, (center_x, center_y), radius, sun)
         if not landscape:
             ImageDraw.Draw(image).rectangle(
@@ -278,15 +283,18 @@ class AdRenderer:
         if landscape:
             logo_y, text_y = canvas.height - canvas.bottom - logo_height, canvas.top
             room = logo_y - 40 - text_y
-            # Stop where the sun's edge is, level with the lowest line of text.
-            rise = center_y - (text_y + room)
-            sun_edge = center_x - int((radius**2 - rise**2) ** 0.5)
-            text_width = sun_edge - 24 - canvas.left
-            footer = None  # It would run into the sun.
+            text_width = inner
+            if self._has_sun:
+                # Stop where the sun's edge is, level with the lowest line of text.
+                rise = center_y - (text_y + room)
+                sun_edge = center_x - int((radius**2 - rise**2) ** 0.5)
+                text_width = sun_edge - 24 - canvas.left
+                footer = None  # It would run into the sun.
         else:
             logo_y, text_y = canvas.top, canvas.top + logo_height + 72
             text_width = inner
-            room = center_y - radius - 60 - text_y
+            bottom = center_y - radius - 60 if self._has_sun else canvas.height - canvas.bottom
+            room = bottom - text_y
         font, lines = self._fit(headline, text_width, room, canvas.width // 7)
         self._draw_lines(image, (canvas.left, text_y), font, lines, text_color)
         self._draw_footer(
@@ -306,10 +314,14 @@ class AdRenderer:
 
     def _panel(self, color: PanelColor) -> tuple[RGB, RGB]:
         """Return the background and text colors of a panel."""
+        accent = _luminance(self._accent)
+        on_accent = max(
+            (self._ink, self._paper), key=lambda text: _contrast(_luminance(text), accent)
+        )
         return {
             "dark": (self._ink, self._paper),
             "light": (self._paper, self._ink),
-            "accent": (self._accent, self._ink),
+            "accent": (self._accent, on_accent),
         }[color]
 
     def _fit(
@@ -358,7 +370,7 @@ class AdRenderer:
         source = self._logo_light if color == self._paper else self._logo_dark
         logo_height = self._logo_height(logo_width)
         logo = source.resize((logo_width, logo_height), Image.Resampling.LANCZOS)
-        if one_color_logo:  # The amber sun would vanish on an amber panel.
+        if one_color_logo:  # Accent-colored parts would vanish on an accent panel.
             solid = Image.new("RGBA", logo.size, (*color, 255))
             solid.putalpha(logo.getchannel("A"))
             logo = solid
@@ -413,6 +425,11 @@ class AdRenderer:
 
 
 # --- helpers ---
+
+
+def contrast_ratio(first: str, second: str) -> float:
+    """Return the WCAG contrast of two hex colors, from 1 to 21."""
+    return _contrast(_luminance(_rgb(first)), _luminance(_rgb(second)))
 
 
 def _rgb(color: str) -> RGB:

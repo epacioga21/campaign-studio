@@ -27,6 +27,7 @@ AdTemplate = Literal["full-photo", "split", "type-only"]
 PanelColor = Literal["dark", "light", "accent"]
 TextPosition = Literal["top", "bottom"]
 SoundKind = Literal["music", "effect"]
+SunMotion = Literal["rising", "setting"]
 PhotoFocus = Literal["center", "top", "bottom", "left", "right"]
 
 
@@ -43,18 +44,32 @@ class BrandFonts(StrictModel):
     body: RelativePath
 
 
+class RequiredMention(StrictModel):
+    """Something that every post should mention."""
+
+    topic: NonEmptyText
+    words: list[NonEmptyText] = Field(min_length=1)
+
+
 class Brand(StrictModel):
-    """The brand file (brand/nordlys.yaml)."""
+    """The brand file (brand/brand.yaml)."""
 
     name: NonEmptyText
     tone: NonEmptyText
+    language: Annotated[str, StringConstraints(pattern=r"^[a-z]{2}$")] = "en"
+    product_description: NonEmptyText | None = None
+    photo_style: NonEmptyText | None = None
     banned_words: list[NonEmptyText] = Field(default_factory=list)
+    check_health_claims: bool = True
+    required_mention: RequiredMention | None = None
     colors: list[HexColor] = Field(min_length=1)
     logo: RelativePath | None = None
     logo_light: RelativePath | None = None
     logo_dark: RelativePath | None = None
     product: RelativePath | None = None
     fonts: BrandFonts | None = None
+    motif: Literal["sun", "none"] = "none"
+    say_voice: NonEmptyText | None = None
     elevenlabs_voice: NonEmptyText | None = None
     max_slogan_words: int | None = Field(default=None, gt=0)
     rules: list[NonEmptyText] = Field(default_factory=list)

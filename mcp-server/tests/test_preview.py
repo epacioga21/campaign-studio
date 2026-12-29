@@ -51,6 +51,17 @@ def test_complete_campaign(project: Path) -> None:
     assert 'src="data:audio/mp4;base64,' in html
 
 
+def test_page_uses_the_brand_language_and_readable_colors(project: Path) -> None:
+    with (project / "brand" / "brand.yaml").open("a", encoding="utf-8") as brand:
+        brand.write("language: fr\n")
+    text = (project / "brand" / "brand.yaml").read_text(encoding="utf-8")
+    dark_accent = text.replace("#F2B544", "#203050")
+    (project / "brand" / "brand.yaml").write_text(dark_accent, encoding="utf-8")
+    _, html = build(save(project, campaign_data()))
+    assert '<html lang="fr">' in html
+    assert "--accent: #FFFFFF" in html
+
+
 def test_text_is_escaped(project: Path) -> None:
     attack = "<script>alert(1)</script>"
     data = campaign_data()
@@ -98,7 +109,7 @@ def test_slug_must_match_folder(project: Path) -> None:
 
 def test_media_link_outside_campaign_is_rejected(project: Path) -> None:
     folder = save(project, campaign_data(), media=False)
-    (folder / "images" / "post-1.svg").symlink_to(project / "brand" / "nordlys.yaml")
+    (folder / "images" / "post-1.svg").symlink_to(project / "brand" / "brand.yaml")
     with pytest.raises(ValueError, match="outside"):
         build_preview("aurora", load_brand())
 
@@ -154,7 +165,7 @@ def test_ad_without_a_post_is_reported(project: Path) -> None:
 
 def test_brand_fonts_are_embedded(project: Path) -> None:
     (project / "brand" / "a.ttf").write_bytes(b"font")
-    with (project / "brand" / "nordlys.yaml").open("a", encoding="utf-8") as brand:
+    with (project / "brand" / "brand.yaml").open("a", encoding="utf-8") as brand:
         brand.write("fonts: {headline: a.ttf, body: a.ttf}\n")
     _, html = build(save(project, campaign_data()))
     assert html.count("url(data:font/ttf;base64,") == 2

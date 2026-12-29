@@ -14,7 +14,7 @@ briefs/ has only one, use it; otherwise ask which one.
    video plan (output/<slug>/visuals.json), with its exact id, prompt and length.
 6. Save output/<slug>/campaign.json in the format of examples/campaign.json, with the
    main slogan first and an empty "videos" list.
-7. Call render_video for each video in the plan. It is free, and reads campaign.json. Put
+7. Call render_video for each video in the plan, with its effects and "sun" value. It is free, and reads campaign.json. Put
    the entries it returns in "videos", save the file again and call build_preview.
 
 Never read .env: it contains API keys. If generate_image reports a missing key, missing

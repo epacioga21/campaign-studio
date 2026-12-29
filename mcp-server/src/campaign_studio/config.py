@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from campaign_studio.models import Brand, is_valid_slug
 
 ROOT_ENV_VAR = "CAMPAIGN_STUDIO_ROOT"
-BRAND_FILE = Path("brand") / "nordlys.yaml"
+BRAND_FILE = Path("brand") / "brand.yaml"
 
 
 def project_root() -> Path:

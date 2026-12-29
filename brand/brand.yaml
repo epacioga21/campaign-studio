@@ -1,5 +1,12 @@
 name: Nordlys Coffee   # fictional
+language: "ro"   # used for the preview page; the texts follow the brief's language
 tone: warm, calm, slightly playful; short sentences
+# What the product photo shows. The art-director repeats these words in its prompts.
+product_description: >-
+  the navy coffee bag with the printed logo, and the handmade speckled cream ceramic cup
+photo_style: >-
+  deep navy, warm amber and cream; soft, warm amber light; calm and cozy, at home;
+  no green or pink light
 # Bilingual. Case and diacritics are ignored; a final * matches any word ending.
 banned_words:
   # EN
@@ -15,6 +22,19 @@ banned_words:
   - cele mai bune
   - garantat*        # guaranteed: garantat, garantată, garantate
   - revoluționar*    # revolutionary: revoluționar, revoluționară
+  # Energy claims, EN and RO
+  - energy boost
+  - boost of energy
+  - boost de energie
+  - doză de energie
+  - plus de energie
+  - explozie de energie
+# Warn about words that sound like health claims (English and Romanian).
+check_health_claims: true
+# Warn when a post does not mention this. Parts of words count, also in hashtags.
+required_mention:
+  topic: the morning ritual
+  words: [morning, diminea, diminet, matinal]
 colors: ["#1B2A41", "#F2B544", "#F5F1E8"]
 # Files below are in this folder. Fonts are open licensed (see fonts/*-OFL.txt).
 logo: logo.svg
@@ -24,6 +44,8 @@ product: product.jpg   # AI photo of the bag and cup, sent to FLUX so every ad m
 fonts:
   headline: fonts/Fraunces.ttf
   body: fonts/Figtree.ttf
+motif: sun   # the large sun in type-only ads and videos; use "none" for a plain design
+say_voice: Ioana   # free macOS voice, Romanian
 elevenlabs_voice: urzoE6aZYmSRdFQ6215h   # Ana Maria, Romanian, friendly and optimistic
 rules:
   - max_slogan_words: 7

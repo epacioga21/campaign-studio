@@ -27,6 +27,7 @@ from campaign_studio.models import (
     Slug,
     Sound,
     SoundKind,
+    SunMotion,
     TextPosition,
     Video,
     Voiceover,
@@ -48,10 +49,10 @@ def check_brand_rules(
     text: Annotated[NonEmptyText, Field(description="The slogan or post to check")],
     kind: Annotated[
         brand_rules.TextKind,
-        Field(description="'slogan' also checks length; 'post' also checks the morning ritual"),
+        Field(description="'slogan' also checks length; 'post' also checks what every post should mention"),
     ],
 ) -> BrandCheckResult:
-    """Check one Romanian or English text against the brand rules.
+    """Check one text against the rules in the brand file.
 
     Returns passed=false if any error is found. Warnings do not fail the check
     but need a human or reviewer decision. Include hashtags in the text.
@@ -73,7 +74,7 @@ async def generate_image(
     ] = "1:1",
     show_product: Annotated[
         bool,
-        Field(description="Send the product photo along, so the bag and cup look the same"),
+        Field(description="Send the product photo along, so the product always looks the same"),
     ] = True,
 ) -> ImageConcept:
     """Create one campaign image. This may cost money, depending on .env.
@@ -81,7 +82,7 @@ async def generate_image(
     Saves it in output/<slug>/images/ and returns the entry to put in the
     "images" list of campaign.json. Reusing an image_id replaces that image.
     With show_product, call the product photo "image 1" in the prompt and say
-    which parts to use, for example "the coffee bag and the cup from image 1".
+    which parts to use, for example "the glass jar from image 1".
     Paid images are limited per campaign; do not retry a failed call in a loop.
     """
     provider = image_provider_from_env()
@@ -147,7 +148,7 @@ async def generate_voiceover(
     text: Annotated[NonEmptyText, Field(description="The words to speak")],
     voice: Annotated[
         NonEmptyText | None,
-        Field(description="Leave out to use the brand's voice, which speaks Romanian"),
+        Field(description="Leave out to use the brand's voice"),
     ] = None,
 ) -> Voiceover:
     """Create the campaign voiceover. This may use paid credits, depending on .env.
@@ -155,7 +156,7 @@ async def generate_voiceover(
     Saves it in output/<slug>/ and returns the "voiceover" entry for
     campaign.json. Each campaign has one voiceover; a new one replaces it.
     """
-    provider = voice_provider_from_env(load_brand().elevenlabs_voice)
+    provider = voice_provider_from_env(load_brand())
     return await anyio.to_thread.run_sync(
         lambda: voiceover.generate_voiceover(
             slug, text, voice or provider.default_voice, provider
@@ -199,6 +200,10 @@ async def render_video(
     closing_effect: Annotated[
         Slug | None, Field(description="sound_id of an effect for the end, after the voice")
     ] = None,
+    sun: Annotated[
+        SunMotion,
+        Field(description="How the sun moves at the end, for brands with the sun motif"),
+    ] = "rising",
 ) -> Video:
     """Make a vertical video ad for TikTok and Reels. Free: it uses no paid service.
 
@@ -208,7 +213,7 @@ async def render_video(
     """
     brand = load_brand()
     return await anyio.to_thread.run_sync(
-        lambda: video.render_video(slug, image_id, brand, opening_effect, closing_effect)
+        lambda: video.render_video(slug, image_id, brand, opening_effect, closing_effect, sun)
     )
 
 

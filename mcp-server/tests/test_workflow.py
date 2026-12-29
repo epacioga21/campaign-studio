@@ -43,3 +43,11 @@ def test_example_videos_use_a_photo_ad() -> None:
     for video in campaign.videos:
         ad = ads[video.image_id]
         assert (ad.platform, ad.template, ad.headline) == ("tiktok", "full-photo", video.headline)
+
+
+def test_instructions_do_not_depend_on_one_brand() -> None:
+    files = [*(CLAUDE_FOLDER / "agents").glob("*.md"), *(CLAUDE_FOLDER / "commands").glob("*.md")]
+    details = r"\b(?:nordlys|coffee|cup|navy|amber|cream|morning|romanian|product\.jpg)\b"
+    for path in files:
+        found = re.findall(details, path.read_text(encoding="utf-8"), flags=re.IGNORECASE)
+        assert found == [], f"{path.name} mentions {found}"

@@ -2,6 +2,7 @@
 
 import os
 
+from campaign_studio.models import Brand
 from campaign_studio.providers.base import (
     ImageProvider,
     ProviderError,
@@ -30,19 +31,21 @@ def image_provider_from_env() -> ImageProvider:
     raise ProviderError(f"Unknown IMAGE_PROVIDER {name!r}: use placeholder or flux")
 
 
-def voice_provider_from_env(elevenlabs_voice: str | None) -> VoiceProvider:
-    """Return the provider named in VOICE_PROVIDER; the free one by default.
+def voice_provider_from_env(brand: Brand) -> VoiceProvider:
+    """Return the provider named in VOICE_PROVIDER, with the brand's voice.
 
-    `elevenlabs_voice` is the brand's voice ID, from the brand file.
+    The free macOS voice is the default.
     """
     name = os.environ.get("VOICE_PROVIDER", "").strip().lower() or "say"
     if name == "say":
-        return SayVoiceProvider()
+        if not brand.say_voice:
+            raise ProviderError("Set say_voice in the brand file; to list voices: say -v '?'")
+        return SayVoiceProvider(brand.say_voice)
     if name == "elevenlabs":
         api_key = _elevenlabs_key()
-        if not elevenlabs_voice:
+        if not brand.elevenlabs_voice:
             raise ProviderError("Set elevenlabs_voice in the brand file to a voice ID")
-        return ElevenLabsVoiceProvider(api_key, elevenlabs_voice)
+        return ElevenLabsVoiceProvider(api_key, brand.elevenlabs_voice)
     raise ProviderError(f"Unknown VOICE_PROVIDER {name!r}: use say or elevenlabs")
 
 

@@ -145,7 +145,7 @@ def test_tool_sends_product_photo(
 ) -> None:
     photo = project / "brand" / "product.jpg"
     photo.write_bytes(b"photo")
-    with (project / "brand" / "nordlys.yaml").open("a", encoding="utf-8") as brand:
+    with (project / "brand" / "brand.yaml").open("a", encoding="utf-8") as brand:
         brand.write("product: product.jpg\n")
     provider = FakeImageProvider()
     monkeypatch.setattr(server, "image_provider_from_env", lambda: provider)

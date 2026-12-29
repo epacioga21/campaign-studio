@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from campaign_studio.ad_layouts import CANVASES, AdRenderer, Layer, VideoLayers
-from campaign_studio.models import Brand
+from campaign_studio.models import Brand, SunMotion
 
 FPS = 30
 CANVAS = CANVASES["tiktok"]
@@ -22,6 +22,7 @@ CARD_FADE = 0.6
 TEXT_EXIT = 0.35  # The headline leaves this long before the end card.
 VOICE_DELAY = 0.35  # Seconds between the end card and the voice.
 SILENT_VOICE = 2.4  # Time to read the slogan if there is no voiceover.
+SUNSET_LEFT = 0.35  # How much of a setting sun is still visible at the end.
 ENDING = 1.7  # Time after the voice.
 TIMEOUT_SECONDS = 300
 
@@ -48,6 +49,7 @@ def make_video(
     brand: Brand,
     soundtrack: Soundtrack,
     output_path: Path,
+    sun: SunMotion = "rising",
 ) -> float:
     """Write an MP4 file and return its length in seconds."""
     if shutil.which("ffmpeg") is None:
@@ -79,7 +81,7 @@ def make_video(
         "-t", f"{duration:.3f}", "-movflags", "+faststart", str(temporary),
     ]  # fmt: skip
     try:
-        _encode(command, _frames(photo, layers, frame_count))
+        _encode(command, _frames(photo, layers, frame_count, sun))
         temporary.replace(output_path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -89,11 +91,13 @@ def make_video(
 # --- pictures ---
 
 
-def _frames(photo: Image.Image, layers: VideoLayers, count: int) -> Iterator[bytes]:
+def _frames(
+    photo: Image.Image, layers: VideoLayers, count: int, sun: SunMotion
+) -> Iterator[bytes]:
     """Draw frames on several threads, a few at a time to save memory."""
 
     def draw(index: int) -> bytes:
-        return _frame(photo, layers, index / FPS).tobytes()
+        return _frame(photo, layers, index / FPS, sun).tobytes()
 
     batch = 16
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -101,10 +105,12 @@ def _frames(photo: Image.Image, layers: VideoLayers, count: int) -> Iterator[byt
             yield from pool.map(draw, range(start, min(start + batch, count)))
 
 
-def _frame(photo: Image.Image, layers: VideoLayers, time: float) -> Image.Image:
+def _frame(
+    photo: Image.Image, layers: VideoLayers, time: float, sun: SunMotion
+) -> Image.Image:
     card = _ease((time - CARD_START) / CARD_FADE)
     if card >= 1:
-        return _end_card(layers, time)
+        return _end_card(layers, time, sun)
     frame = _camera(photo, time / (CARD_START + CARD_FADE)).convert("RGBA")
     frame.alpha_composite(_faded(layers.shade, _ease((time - 0.1) / 0.6)))
     leaving = _ease((CARD_START - time) / TEXT_EXIT)
@@ -113,7 +119,7 @@ def _frame(photo: Image.Image, layers: VideoLayers, time: float) -> Image.Image:
         shown = _ease((time - 0.3 - index * 0.18) / 0.7)
         _place(frame, line, shown * leaving, round((1 - shown) * 46))
     result = frame.convert("RGB")
-    return Image.blend(result, _end_card(layers, time), card) if card > 0 else result
+    return Image.blend(result, _end_card(layers, time, sun), card) if card > 0 else result
 
 
 def _camera(photo: Image.Image, progress: float) -> Image.Image:
@@ -131,13 +137,18 @@ def _camera(photo: Image.Image, progress: float) -> Image.Image:
     return photo.resize(SIZE, Image.Resampling.BICUBIC, box=box)
 
 
-def _end_card(layers: VideoLayers, time: float) -> Image.Image:
-    """Return the slogan card, with the sun rising from the horizon."""
+def _end_card(layers: VideoLayers, time: float, sun: SunMotion) -> Image.Image:
+    """Return the slogan card, with the sun rising from the horizon or setting."""
     card = layers.end_card.copy()
-    visible = round(layers.sun.height * _ease((time - CARD_START - 0.1) / 1.9))
+    if layers.sun is None:
+        return card
+    shown = _ease((time - CARD_START - 0.1) / 1.9)
+    if sun == "setting":
+        shown = 1 - (1 - SUNSET_LEFT) * _ease((time - CARD_START - 0.3) / 3)
+    visible = round(layers.sun.height * shown)
     if visible > 0:
-        sun = layers.sun.crop((0, 0, layers.sun.width, visible))
-        card.paste(sun, (layers.sun_x, layers.horizon - visible), sun)
+        picture = layers.sun.crop((0, 0, layers.sun.width, visible))
+        card.paste(picture, (layers.sun_x, layers.horizon - visible), picture)
     return card
 
 

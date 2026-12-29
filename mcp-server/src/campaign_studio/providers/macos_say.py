@@ -14,7 +14,9 @@ _VOICE_LINE = re.compile(r"^(?P<name>.+?)\s+[a-z]{2,3}_\w+\s+#")
 
 class SayVoiceProvider:
     file_extension: str = ".m4a"
-    default_voice: str = "Ioana"  # Romanian, like the briefs
+
+    def __init__(self, default_voice: str) -> None:
+        self.default_voice = default_voice
 
     def synthesize(self, text: str, voice: str, output_path: Path) -> None:
         if shutil.which("say") is None:

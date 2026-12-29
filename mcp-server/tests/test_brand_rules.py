@@ -87,7 +87,19 @@ def test_health_claims_only_warn(text: str, brand: Brand) -> None:
 def test_post_without_morning_warns(brand: Brand) -> None:
     result = check_brand_rules("Caramel și migdale", "post", brand)
     assert result.passed
-    assert [violation.rule for violation in result.violations] == ["morning_ritual"]
+    assert [violation.rule for violation in result.violations] == ["required_mention"]
+
+
+def test_brand_without_these_rules_gets_no_warnings() -> None:
+    soap = Brand.model_validate(
+        {
+            "name": "Test Soap",
+            "tone": "warm",
+            "colors": ["#000000"],
+            "check_health_claims": False,
+        }
+    )
+    assert rules_broken("Healthy skin, an energy boost", "post", soap) == []
 
 
 def test_empty_text_is_rejected(brand: Brand) -> None:
