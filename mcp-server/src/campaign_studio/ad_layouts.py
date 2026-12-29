@@ -137,19 +137,21 @@ class AdRenderer:
         logo_width = self._logo_width(canvas)
         logo_height = self._logo_height(logo_width)
         logo_y = canvas.height - canvas.bottom - logo_height
-        boxes: list[tuple[Box, TextPosition]] = [
-            ((canvas.left, canvas.top, canvas.left + inner, text_bottom), "top"),
-            ((canvas.left, logo_y, canvas.left + inner, logo_y + logo_height), "bottom"),
-        ]
+        headline_box = (canvas.left, canvas.top, canvas.left + inner, text_bottom)
+        footer_box = (canvas.left, logo_y, canvas.left + inner, logo_y + logo_height)
 
+        # Each text gets its own color, so a bright photo is not darkened needlessly.
         mask = Image.new("L", (canvas.width, canvas.height))
-        if all(self._readable_color(darkest, box) == self._ink for box, _ in boxes):
-            color = self._ink
-        else:
-            color = self._paper
-            for box, edge in boxes:
-                if self._readable_color(lightest, box) != self._paper:
-                    mask = ImageChops.lighter(mask, self._shade_mask(lightest, box, edge))
+        colors: list[RGB] = []
+        areas: list[tuple[Box, TextPosition]] = [(headline_box, "top"), (footer_box, "bottom")]
+        for box, edge in areas:
+            if self._readable_color(darkest, box) == self._ink:
+                colors.append(self._ink)
+                continue
+            colors.append(self._paper)
+            if self._readable_color(lightest, box) != self._paper:
+                mask = ImageChops.lighter(mask, self._shade_mask(lightest, box, edge))
+        color, footer_color = colors
         shade = Image.new("RGBA", mask.size, (*self._ink, 255))
         shade.putalpha(mask)
 
@@ -161,8 +163,8 @@ class AdRenderer:
             line_layers.append(
                 Layer(picture, canvas.left, canvas.top + index * _line_height(font))
             )
-        footer_picture = Image.new("RGBA", (inner, logo_height), (*color, 0))
-        self._draw_footer(footer_picture, 0, 0, inner, logo_width, footer, color)
+        footer_picture = Image.new("RGBA", (inner, logo_height), (*footer_color, 0))
+        self._draw_footer(footer_picture, 0, 0, inner, logo_width, footer, footer_color)
 
         radius, center_x, horizon = self._sun(canvas)
         sun = Image.new("RGBA", (radius * 2, radius * 2), (*self._accent, 0))

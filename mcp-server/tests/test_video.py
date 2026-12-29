@@ -141,3 +141,16 @@ def test_sun_rises_sets_or_is_left_out(campaign: Path) -> None:
     assert sun_height("rising", "sun", start) < sun_height("rising", "sun", end)
     assert sun_height("setting", "sun", start) > sun_height("setting", "sun", end) > 0
     assert sun_height("rising", "none", end) == 0
+
+
+def test_bright_photo_keeps_a_dark_headline(campaign: Path) -> None:
+    canvas = video.CANVAS
+    photo = Image.new("RGB", (canvas.width, canvas.height), (225, 218, 210))
+    photo.paste((110, 115, 110), (0, 1200, canvas.width, canvas.height))
+    brand = load_brand()
+    layers = AdRenderer(brand).video_layers(canvas, [photo], "Hello", "Hello", "Test")
+    assert layers.lines[0].image.getpixel((0, 0))[:3] == (27, 42, 65)  # the dark brand color
+    assert layers.footer.image.getpixel((500, 0))[:3] == (245, 241, 232)  # the light one
+    shade = layers.shade.getchannel("A")
+    assert shade.crop((0, 0, canvas.width, 600)).getextrema() == (0, 0)
+    assert shade.getextrema()[1] > 0
